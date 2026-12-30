@@ -4,7 +4,7 @@
 같은 정적 파일을 **PWA(홈 화면 설치형 앱)** 로도, **Capacitor** 로 App Store / Google Play 앱으로도 낼 수 있게 구성해 두었습니다.
 
 - 웹(PWA) 배포: https://fitroom-app.vercel.app
-- 개인정보처리방침: https://fitroom-app.vercel.app/privacy.html (clean URL: https://fitroom-app.vercel.app/privacy)
+- 개인정보처리방침: https://fitroom-app.vercel.app/privacy.html (별칭: https://fitroom-app.vercel.app/privacy)
 - 저장소: https://github.com/lky071208/- (`main` 브랜치 → Vercel 자동 배포)
 
 ## 주요 기능
@@ -42,10 +42,9 @@
 - 방침 내용은 현재 버전의 실제 동작에 맞춰 작성했습니다: 회원가입 없음, 사진·신체 정보는 기기 브라우저 `localStorage`에만 저장·처리, 외부 서버 전송 없음, `안내 · 보안` 탭 버튼으로 초기화. AI 합성 백엔드나 계정 로그인이 추가되면 방침을 먼저 개정합니다.
 
 ## Vercel 배포 설정 주의사항
-- `vercel.json`에 `"framework": null`, `"outputDirectory": "."`, `"cleanUrls": true`를 명시해 **정적 파일을 그대로 서빙**합니다.
+- `vercel.json`에 `"framework": null`, `"outputDirectory": "."`를 명시해 **정적 파일을 그대로 서빙**합니다. `cleanUrls`는 꺼 두었고(`/privacy.html`이 200으로 바로 열리도록), `/privacy` 요청은 `/privacy.html`로 리라이트됩니다. `sw.js`는 캐시하지 않도록(`max-age=0, must-revalidate`) 헤더를 지정했습니다.
 - `package.json`에는 `build` 스크립트를 두지 않았습니다 (Capacitor 의존성은 앱 빌드용이며 Vercel 빌드에는 쓰이지 않음). `build` 스크립트를 추가하면 Vercel이 그걸 실행하려 하니 넣지 마세요.
 - `.gitignore`로 `node_modules/`, `www/`, `android/`, `ios/`는 저장소에서 제외됩니다. `.vercelignore` 없이도 정적 파일만 배포됩니다.
-- `cleanUrls: true`라서 `/privacy.html` 요청은 `/privacy`로 308 리다이렉트된 뒤 200으로 열립니다. 둘 다 정상 동작합니다.
 
 ## Capacitor로 Android / iOS 앱 빌드하기
 ### 준비물
