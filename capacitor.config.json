@@ -1,0 +1,11 @@
+{
+  "appId": "com.fitroom.app",
+  "appName": "핏룸",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}

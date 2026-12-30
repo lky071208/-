@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>핏룸 — 가상 피팅룸</title>
+<meta name="description" content="실사 3각도 가상 피팅룸 — 키·몸무게·실측 cm 기반 사이즈 추천과 착장 미리보기">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="핏룸">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root {
     --ground: #F6F7F9;
@@ -1274,6 +1284,9 @@
         </div>
         <div class="seg-row" style="margin-top:14px;">
           <button class="cta-btn cta-ghost" id="privacyClearBtn" style="color:var(--red);">저장된 사진·동의 상태 전부 초기화</button>
+        </div>
+        <div class="seg-row" style="margin-top:8px;">
+          <a class="cta-link cta-ghost" href="./privacy.html" style="flex:1 1 100%;">개인정보처리방침 보기</a>
         </div>
       </div>
     </div>
@@ -2731,6 +2744,14 @@
   syncSourceButtons();
   renderStage();
 })();
+</script>
+<script>
+// PWA: 서비스 워커 등록 (https 또는 localhost에서만 동작, 실패해도 앱 사용에는 지장 없음)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>

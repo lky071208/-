@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>핏룸 개인정보처리방침</title>
+<meta name="description" content="핏룸(FitRoom) 개인정보처리방침 — 사진과 신체 정보는 기기 브라우저 안에서만 처리됩니다.">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="핏룸">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F5;
+    --text: #111214;
+    --quiet: #5C616A;
+    --faint: #8A9099;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --green: #16A34A;
+    --amber: #D97706;
+    --radius-card: 20px;
+    --radius-inner: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #4ADE80;
+      --amber: #FBBF24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    padding: 0 0 calc(32px + env(safe-area-inset-bottom));
+    line-height: 1.62;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 20px 16px 0;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+  .brand img {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: block;
+    flex: none;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--quiet);
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    flex: none;
+  }
+  .back-link:active { transform: scale(.97); }
+
+  .intro {
+    background: var(--key);
+    color: var(--on-key);
+    border-radius: var(--radius-card);
+    padding: 20px 18px;
+    margin-bottom: 14px;
+  }
+  .intro .kicker {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgb(127 127 127 / .22);
+    margin-bottom: 10px;
+  }
+  .intro h2 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.35;
+  }
+  .intro p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    opacity: .82;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 18px 16px;
+    margin-bottom: 14px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .card .sub {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--quiet);
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .item {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 12px 13px;
+  }
+  .item strong {
+    display: block;
+    font-size: 13.5px;
+    margin-bottom: 3px;
+  }
+  .item p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.6;
+  }
+  .item p + p { margin-top: 6px; }
+  .card > p {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    color: var(--quiet);
+  }
+  .card > p:last-child { margin-bottom: 0; }
+  .card ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    color: var(--quiet);
+  }
+  .card li { margin-bottom: 6px; }
+  .card li:last-child { margin-bottom: 0; }
+  .card li strong { color: var(--text); }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 560px) {
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .summary-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 12px 13px;
+  }
+  .summary-item .mark {
+    flex: none;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--green);
+    font-weight: 800;
+  }
+  .summary-item strong {
+    display: block;
+    font-size: 13.5px;
+    margin-bottom: 2px;
+  }
+  .summary-item span {
+    display: block;
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.55;
+  }
+  .contact-box {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 14px;
+    font-size: 13.5px;
+  }
+  .contact-box strong { display: block; margin-bottom: 4px; }
+  .contact-box .placeholder {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--quiet);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .contact-box p {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    color: var(--quiet);
+  }
+  .meta {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--faint);
+    text-align: center;
+    line-height: 1.7;
+  }
+  .meta a { color: var(--quiet); }
+  footer {
+    padding: 4px 4px 0;
+  }
+  .foot-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    border-radius: 14px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    margin-bottom: 14px;
+  }
+  .foot-cta:active { transform: scale(.97); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="./icons/icon-192.png" alt="핏룸 아이콘">
+      <div>
+        <h1>핏룸</h1>
+        <p>개인정보처리방침</p>
+      </div>
+    </div>
+    <a class="back-link" href="./index.html">← 앱으로</a>
+  </header>
+
+  <section class="intro" aria-label="요약">
+    <span class="kicker">시행일 2026년 12월 30일 · 버전 1.0</span>
+    <h2>핏룸은 회원가입이 없고,<br>사진과 신체 정보를 서버에 보내지 않아요.</h2>
+    <p>업로드한 내 사진·옷 이미지와 키·몸무게 같은 입력값은 모두 지금 쓰는 기기의 브라우저 저장소에만 보관되며, 핏룸 운영자의 서버로 전송되거나 저장되지 않아요.</p>
+  </section>
+
+  <section class="card" aria-label="한눈에 보기">
+    <h3>한눈에 보기</h3>
+    <p class="sub">현재 버전(웹 앱 · 홈 화면 설치형)이 실제로 하는 일만 적었어요.</p>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <strong>회원가입 없음</strong>
+          <span>이름·전화번호·이메일 같은 계정 정보를 받지 않아요.</span>
+        </div>
+      </div>
+      <div class="summary-item">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <strong>기기 안에서만 처리</strong>
+          <span>사진과 입력값은 브라우저 로컬 저장소(localStorage)에만 남아요.</span>
+        </div>
+      </div>
+      <div class="summary-item">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <strong>제3자 제공·판매 없음</strong>
+          <span>광고·분석 도구를 붙이지 않았고, 데이터를 팔거나 넘기지 않아요.</span>
+        </div>
+      </div>
+      <div class="summary-item">
+        <span class="mark" aria-hidden="true">✓</span>
+        <div>
+          <strong>언제든 직접 삭제</strong>
+          <span>앱 안 버튼 한 번으로 저장된 사진·동의 상태를 모두 지울 수 있어요.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="처리하는 정보">
+    <h3>1. 처리하는 정보와 목적</h3>
+    <p class="sub">아래 정보는 모두 이용자의 기기 안에서만 쓰이고, 외부로 전송되지 않아요.</p>
+    <div class="list">
+      <div class="item">
+        <strong>직접 입력하는 신체 정보</strong>
+        <p>키, 몸무게, 발 길이(mm), 성별·체형 구분, 선호 핏, 브랜드 핏 보정값 — 추천 사이즈와 핏 안내를 계산하는 데에만 사용해요.</p>
+      </div>
+      <div class="item">
+        <strong>업로드하는 사진</strong>
+        <p>내 사진 3칸(정면·측면·뒷모습)과 옷·소품 이미지 — 기기에서 크기를 줄인 뒤 브라우저 저장소에 보관하고, 착장 미리보기와 핏 비교 화면에만 사용해요.</p>
+      </div>
+      <div class="item">
+        <strong>앱 안에서 만든 기록</strong>
+        <p>저장한 코디 목록, 룩북에 담은 착샷, 안전 동의 여부, 사진 비우기 상태 — 다음에 앱을 열었을 때 그대로 이어서 보여 주기 위해서만 보관해요.</p>
+      </div>
+      <div class="item">
+        <strong>기본 포함 이미지</strong>
+        <p>앱에 처음부터 들어 있는 샘플 착샷과 최신 착샷 이미지(images 폴더)는 서비스가 예시로 제공하는 그림이며, 방문자의 사진이 아니에요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="기기 밖으로 나가는 경우">
+    <h3>2. 정보가 기기 밖으로 나가는 경우</h3>
+    <ul>
+      <li><strong>사진 저장·공유 버튼을 직접 누를 때</strong> — 이용자가 고른 착샷 파일이 기기의 다운로드 폴더나 공유 시트로 내보내져요. 내보낸 파일의 관리는 이용자 몫이에요.</li>
+      <li><strong>실사 착샷을 요청할 때</strong> — 앱의 요청 버튼은 Pickle 앱 안에서 도우미에게 요청을 보내는 링크예요. 이 기능을 직접 쓸 때에만 해당 요청이 Pickle 대화로 전달돼요.</li>
+      <li><strong>웹사이트 접속 자체</strong> — 핏룸은 정적 호스팅(Vercel)으로 제공돼요. 페이지를 여는 순간 호스팅 사업자가 접속 기록(IP 주소, 브라우저 종류 등)을 자체 방침에 따라 처리할 수 있지만, 사진과 입력값은 그 서버로 보내지 않아요.</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-label="보관 및 삭제">
+    <h3>3. 보관 기간과 삭제 방법</h3>
+    <p>기기에 저장된 정보는 이용자가 지우거나 앱을 지울 때까지 남아 있어요. 아래 어느 방법으로든 바로 지울 수 있어요.</p>
+    <div class="list">
+      <div class="item">
+        <strong>앱 안에서 지우기</strong>
+        <p>‘안내 · 보안’ 탭 → <strong>저장된 사진·동의 상태 전부 초기화</strong> 버튼. 내 사진·옷·동의 상태·비우기 기록이 한 번에 지워져요. (‘내 사진 · 옷’ 탭의 <strong>이전 사진 · 옷 전부 비우기</strong> 버튼도 같은 역할을 해요.)</p>
+      </div>
+      <div class="item">
+        <strong>사진 한 장만 지우기</strong>
+        <p>‘내 사진 · 옷’ 탭에서 해당 사진·옷 칸의 삭제 버튼을 눌러요.</p>
+      </div>
+      <div class="item">
+        <strong>브라우저·앱 수준에서 지우기</strong>
+        <p>브라우저 설정에서 이 사이트의 데이터 삭제, 또는 홈 화면에 추가한 앱을 삭제하면 저장된 정보가 함께 지워져요.</p>
+      </div>
+      <div class="item">
+        <strong>서버에 보관하는 정보</strong>
+        <p>현재 버전은 운영자가 보관하는 회원 정보나 사진이 없어요. 따라서 별도의 열람·정정·파기 요청 절차가 필요하지 않아요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="쿠키와 추적">
+    <h3>4. 쿠키 · 광고 · 분석 도구</h3>
+    <p>핏룸은 자체 쿠키를 쓰지 않고, 광고·방문자 분석·추적 도구를 넣지 않았어요. 앱 설정을 기억하기 위해 브라우저의 <strong>로컬 저장소(localStorage)</strong>와 오프라인 실행을 위한 <strong>서비스 워커 캐시</strong>만 사용해요. 둘 다 기기 안에만 있고 다른 사이트와 공유되지 않아요.</p>
+  </section>
+
+  <section class="card" aria-label="안전 원칙">
+    <h3>5. 사진 이용 안전 원칙</h3>
+    <ul>
+      <li>본인 동의 없는 타인의 사진, 미성년자 사진을 합성·이용하는 것을 금지해요.</li>
+      <li>노출이 심한 의상, 수영복, 부적절한 합성 요청은 거절해요.</li>
+      <li>앱이 보여 주는 착샷과 사이즈 추천은 추정 결과이며, 실제 상품과 다를 수 있음을 화면에 안내해요.</li>
+      <li>만 14세 미만 아동의 개인정보를 의도적으로 수집하지 않아요.</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-label="방침 변경">
+    <h3>6. 앞으로 바뀔 수 있는 내용</h3>
+    <p>지금은 브라우저 안에서만 도는 오프라인 프로토타입이에요. 앞으로 <strong>AI 합성 백엔드</strong>나 <strong>계정 로그인</strong>처럼 서버에 사진·정보를 저장해야 하는 기능이 추가되면, 그 기능을 내놓기 전에 이 방침을 먼저 고치고 앱 안 공지로 알려 드릴게요. 이때는 어떤 정보를, 어디에 보관하고, 얼마 동안 두는지, 언제든 삭제를 요청하는 방법까지 함께 적어요.</p>
+    <p>이 방침의 내용이 바뀌면 이 페이지에 새 시행일과 버전을 표시해요.</p>
+  </section>
+
+  <section class="card" aria-label="문의">
+    <h3>7. 문의처</h3>
+    <div class="contact-box">
+      <strong>개인정보 관련 문의</strong>
+      <span class="placeholder">[문의 이메일 등록 예정]</span>
+      <p>정식 출시 전에 운영자 문의 이메일이 이 자리에 표시돼요. 그 전까지는 앱을 실행한 대화 창에서 문의를 남겨 주세요.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a class="foot-cta" href="./index.html">핏룸으로 돌아가기</a>
+    <p class="meta">핏룸(FitRoom) · 시행일 2026년 12월 30일 · 버전 1.0<br>이 페이지의 주소: https://fitroom-app.vercel.app/privacy.html</p>
+  </footer>
+</div>
+</body>
+</html>
