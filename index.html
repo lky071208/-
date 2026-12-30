@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>핏룸 — 가상 피팅룸</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F5;
+    --text: #111214;
+    --quiet: #5C616A;
+    --faint: #8A9099;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --green: #16A34A;
+    --amber: #D97706;
+    --red: #DC2626;
+    --radius-card: 20px;
+    --radius-inner: 12px;
+    --shadow-float: 0 10px 30px rgb(0 0 0 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #4ADE80;
+      --amber: #FBBF24;
+      --red: #F87171;
+      --shadow-float: 0 12px 32px rgb(0 0 0 / .42);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px 16px 0;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .brand p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .badge-mode {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  /* Navigation Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    padding: 5px;
+    background: var(--card);
+    border-radius: 16px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 0;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 120ms ease-out, background 160ms ease-out, color 160ms ease-out;
+  }
+  .tab-btn.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .tab-btn:active { transform: scale(.97); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .layout-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 780px) {
+    .layout-grid.stage-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: start;
+    }
+    .layout-grid.two-col {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 16px;
+    min-width: 0;
+  }
+  .card-title {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .card-sub {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+
+  /* 3D Fitting Stage */
+  .stage-shell {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: 540px;
+    border-radius: 16px;
+    background: #DDDCD7;
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    perspective: 1100px;
+    cursor: grab;
+  }
+  .stage-shell:active { cursor: grabbing; }
+  .stage-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 130ms cubic-bezier(.22,.61,.36,1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+  }
+  .stage-inner.dragging { transition: none; }
+  .stage-base {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+  }
+  .overlay-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .garment-overlay {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform-origin: center center;
+    pointer-events: auto;
+    touch-action: none;
+    max-width: 85%;
+    max-height: 85%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgb(0 0 0 / .22));
+    transition: outline 120ms ease;
+    cursor: move;
+  }
+  .garment-overlay.selected {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  .stage-hud-top {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .hud-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgb(17 18 20 / .62);
+    color: #FFFFFF;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .stage-hud-bottom {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* Controls under stage */
+  .seg-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .chip-btn {
+    appearance: none;
+    border: 0;
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 1 1 auto;
+    white-space: nowrap;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+  }
+  .chip-btn.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .chip-btn:active { transform: scale(.97); }
+
+  .slider-group {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--radius-inner);
+    background: var(--fill);
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-bottom: 6px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 30px;
+    accent-color: var(--key);
+    cursor: pointer;
+  }
+
+  /* Primary CTA & Prompt Link */
+  .cta-btn, .cta-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--key);
+    color: var(--on-key);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 140ms ease-out;
+  }
+  .cta-btn:active, .cta-link:active { transform: scale(.97); }
+  .cta-ghost {
+    background: var(--fill);
+    color: var(--text);
+  }
+  .honest-note {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+
+  /* Quick look strip */
+  .preset-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .preset-card {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: var(--fill);
+    border-radius: 12px;
+    overflow: hidden;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text);
+    font: inherit;
+    transition: transform 120ms ease-out;
+  }
+  .preset-card:active { transform: scale(.97); }
+  .preset-card.active {
+    outline: 2px solid var(--key);
+    outline-offset: 2px;
+  }
+  .preset-card img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+  .preset-card span {
+    display: block;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Garment Slots */
+  .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (min-width: 600px) {
+    .slot-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .slot-box {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .slot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .slot-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .slot-state {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .slot-state.on { color: var(--green); }
+  .slot-preview {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--faint);
+    text-align: center;
+    padding: 8px;
+    cursor: pointer;
+  }
+  .slot-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .slot-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .mini-btn {
+    appearance: none;
+    border: 0;
+    flex: 1;
+    min-height: 36px;
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 8px;
+    transition: transform 120ms ease-out;
+  }
+  .mini-btn:active { transform: scale(.96); }
+  .mini-btn.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .mini-btn.danger { color: var(--red); }
+
+  /* Form / Size Calculator */
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-bottom: 6px;
+  }
+  .field input[type="number"], .field input[type="text"], .field select {
+    appearance: none;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    outline: none;
+  }
+  .field input:focus, .field select:focus {
+    box-shadow: 0 0 0 2px var(--key);
+  }
+
+  .size-hero {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .size-tile {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 14px 12px;
+  }
+  .size-tile .k {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .size-tile .v {
+    margin-top: 4px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .size-tile .sub {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--quiet);
+  }
+
+  .fit-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fit-item {
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .fit-item strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .fit-item p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.5;
+  }
+
+  .saved-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--fill);
+    margin-top: 8px;
+  }
+  .saved-meta { min-width: 0; }
+  .saved-meta strong {
+    display: block;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .saved-meta span {
+    display: block;
+    font-size: 12px;
+    color: var(--quiet);
+    margin-top: 2px;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px);
+    background: var(--key);
+    color: var(--on-key);
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+    box-shadow: var(--shadow-float);
+    z-index: 90;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .hidden-input { display: none; }
+  .layer-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .layer-pill {
+    appearance: none;
+    border: 0;
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .layer-pill.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  /* Lookbook horizontal gallery */
+  .lookbook-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 2px 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .lookbook-strip::-webkit-scrollbar { display: none; }
+  .lb-item {
+    position: relative;
+    flex: 0 0 88px;
+    background: var(--fill);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+  }
+  .lb-item.active { border-color: var(--key); }
+  .lb-item img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+  .lb-item span {
+    display: block;
+    padding: 5px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lb-del {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(0 0 0 / .62);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  /* Fullscreen Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgb(10 11 14 / .94);
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-img {
+    max-width: 100%;
+    max-height: 74vh;
+    border-radius: 14px;
+    object-fit: contain;
+    box-shadow: 0 18px 48px rgb(0 0 0 / .5);
+  }
+  .lightbox-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .lightbox-bar .chip-btn,
+  .lightbox-bar a.chip-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    background: rgb(255 255 255 / .14);
+    color: #fff;
+  }
+  .lightbox-bar .chip-btn.active {
+    background: #fff;
+    color: #111214;
+  }
+  /* Measurement Table */
+  .measure-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .measure-table th,
+  .measure-table td {
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--fill);
+    text-align: right;
+  }
+  .measure-table th:first-child,
+  .measure-table td:first-child {
+    text-align: left;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .measure-table th {
+    font-size: 11px;
+    color: var(--quiet);
+    font-weight: 600;
+  }
+  .measure-table tr:last-child td { border-bottom: 0; }
+  /* Compare Slider & Demo Sim */
+  .compare-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: 440px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #DDDCD7;
+    user-select: none;
+    touch-action: pan-y;
+    margin-top: 10px;
+  }
+  .compare-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    pointer-events: none;
+  }
+  .compare-after-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    clip-path: inset(0 0 0 50%);
+    pointer-events: none;
+  }
+  .compare-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: #fff;
+    box-shadow: 0 0 10px rgb(0 0 0 / .45);
+    pointer-events: none;
+  }
+  .compare-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: #fff;
+    color: #111214;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgb(0 0 0 / .35);
+    pointer-events: none;
+  }
+  .compare-badge {
+    position: absolute;
+    top: 10px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgb(17 18 20 / .62);
+    color: #fff;
+    pointer-events: none;
+  }
+  .compare-badge.left { left: 10px; }
+  .compare-badge.right { right: 10px; }
+  .sim-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgb(16 17 20 / .74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #fff;
+    text-align: center;
+    z-index: 60;
+  }
+  .sim-overlay.active { display: flex; }
+  .sim-bar-bg {
+    width: 80%;
+    max-width: 240px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .2);
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .sim-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: #fff;
+    border-radius: 999px;
+    transition: width 260ms ease;
+  }
+  .consent-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--fill);
+    margin-bottom: 12px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 180ms ease;
+  }
+  .consent-box.warn { border-color: var(--red); }
+  .consent-box input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin: 2px 0 0;
+    accent-color: var(--key);
+    flex-shrink: 0;
+  }
+  .consent-box div {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .consent-box small {
+    display: block;
+    color: var(--quiet);
+    margin-top: 2px;
+    font-size: 11.5px;
+  }
+  .status-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .status-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+  }
+  .status-pill.ok { color: var(--green); }
+  .verdict-chip {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--card);
+  }
+  .verdict-chip.good { color: var(--green); }
+  .verdict-chip.loose { color: var(--amber); }
+  .verdict-chip.tight { color: var(--red); }
+  .info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .info-item {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 13px;
+  }
+  .info-item strong {
+    display: block;
+    font-size: 13.5px;
+    margin-bottom: 4px;
+  }
+  .info-item p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>핏룸</h1>
+      <p>실사 3D 착용 미리보기 · 키·몸무게 사이즈 추천</p>
+    </div>
+    <span class="badge-mode" id="headerBadge">샘플 실사 룩</span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="stage" role="tab">착샷 · 3D</button>
+    <button class="tab-btn" data-tab="closet" role="tab">내 사진 · 옷</button>
+    <button class="tab-btn" data-tab="size" role="tab">사이즈 · 핏</button>
+    <button class="tab-btn" data-tab="about" role="tab">안내 · 보안</button>
+  </nav>
+
+  <!-- TAB 1: 3D FITTING STAGE -->
+  <section class="panel active" id="panel-stage">
+    <div class="layout-grid stage-grid">
+      <div class="card">
+        <div class="stage-shell" id="stageShell">
+          <div class="stage-inner" id="stageInner">
+            <img class="stage-base" id="stageBaseImg" src="images/outfit_winter_front.jpg" alt="착용 샷">
+            <div class="overlay-layer" id="overlayLayer"></div>
+          </div>
+          <div class="stage-hud-top">
+            <span class="hud-pill" id="angleLabel">정면 · 0°</span>
+            <span class="hud-pill" id="lookLabel">겨울 코트 풀코디 (샘플)</span>
+          </div>
+          <div class="stage-hud-bottom">
+            <span class="hud-pill">좌우로 드래그해서 3D 회전</span>
+          </div>
+          <div class="sim-overlay" id="simOverlay">
+            <strong id="simStepTitle" style="font-size:15px;">체형·포즈 분석 중…</strong>
+            <span id="simStepSub" style="font-size:12px;opacity:.85;margin-top:4px;">사전 생성 샘플로 파이프라인을 시연해요</span>
+            <div class="sim-bar-bg"><div class="sim-bar-fill" id="simBarFill"></div></div>
+          </div>
+        </div>
+
+        <div class="seg-row">
+          <button class="chip-btn active" data-angle="0">정면</button>
+          <button class="chip-btn" data-angle="45">3/4 측면</button>
+          <button class="chip-btn" data-angle="180">뒷모습</button>
+          <button class="chip-btn" id="autoSpinBtn">자동 회전</button>
+        </div>
+
+        <div class="seg-row">
+          <button class="chip-btn active" data-source="winter">코트 샘플</button>
+          <button class="chip-btn" data-source="latest">최신 착샷</button>
+          <button class="chip-btn" data-source="base">기본 샘플</button>
+          <button class="chip-btn" data-source="mine">내 사진 + 옷</button>
+        </div>
+
+        <div class="seg-row">
+          <button class="chip-btn" id="zoomStageBtn">🔍 크게 보기</button>
+          <a class="chip-btn" id="downloadStageBtn" download="fitroom-look.jpg" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">💾 사진 저장</a>
+          <button class="chip-btn" id="pinLookbookBtn">📌 룩북에 담기</button>
+        </div>
+
+        <div class="seg-row">
+          <button class="cta-btn" id="demoSimBtn">⚡ 원클릭 AI 피팅 데모 체험 (기본 → 착장)</button>
+        </div>
+        <p class="honest-note" style="margin-bottom:0;">데모 버튼은 앱 안에서 흐름을 바로 보여 주는 <strong>사전 생성 시뮬레이션</strong>이에요. 실제 내 사진 합성은 ‘내 사진 · 옷’ 탭에서 요청하거나 정식 서버 API 연동으로 확장돼요.</p>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card">
+          <h2 class="card-title">착샷 룩북 갤러리</h2>
+          <p class="card-sub">마음에 드는 착샷을 룩북에 담아 여러 벌을 한 번에 비교해 보세요. 기본 썸네일은 깔끔한 코트 샘플로 유지돼요.</p>
+          <div class="lookbook-strip" id="lookbookStrip"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">전 · 후 핏 비교 슬라이더</h2>
+          <p class="card-sub">사진이나 아래 막대를 좌우로 밀어 원본 사진과 현재 착샷을 바로 비교해 보세요. 위에서 각도나 착샷을 바꾸면 슬라이더 사진도 함께 바뀌어요.</p>
+          <div class="compare-wrap" id="compareWrap">
+            <img id="compareBeforeImg" src="images/model_front.jpg" alt="착용 전">
+            <div class="compare-after-clip" id="compareAfterClip">
+              <img id="compareAfterImg" src="images/outfit_winter_front.jpg" alt="착용 후">
+            </div>
+            <div class="compare-divider" id="compareDivider"></div>
+            <div class="compare-handle" id="compareHandle">⇄</div>
+            <span class="compare-badge left" id="compareLeftBadge">착용 전</span>
+            <span class="compare-badge right" id="compareRightBadge">착용 후</span>
+          </div>
+          <input type="range" id="compareRange" min="5" max="95" value="50" style="margin-top:8px;" aria-label="전후 비교 위치">
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">바로 비교하기</h2>
+          <p class="card-sub">일러스트가 아닌 실사 스튜디오 촬영 사진으로 정면·측면·뒷모습을 바로 돌려 볼 수 있어요.</p>
+          <div class="preset-list">
+            <button class="preset-card active" data-preset="winter">
+              <img src="images/outfit_winter_front.jpg" alt="겨울 코트 착샷">
+              <span>겨울 코트 착장</span>
+            </button>
+            <button class="preset-card" data-preset="base">
+              <img src="images/model_front.jpg" alt="기본 체형">
+              <span>기본 티·청바지</span>
+            </button>
+            <button class="preset-card" data-preset="winter_side">
+              <img src="images/outfit_winter_side.jpg" alt="측면 실루엣">
+              <span>측면 핏 보기</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card" id="overlayControlCard">
+          <h2 class="card-title">올린 옷 위치·크기 맞추기</h2>
+          <p class="card-sub" id="overlayControlSub">‘내 사진 · 옷’ 탭에서 옷 이미지를 올리면 사진 위에서 직접 드래그·확대·투명도 조절할 수 있어요.</p>
+          <div class="layer-pill-row" id="activeLayerPills"></div>
+          <div id="selectedSliderWrap" style="display:none;">
+            <div class="slider-group">
+              <div class="slider-head"><span>크기</span><span id="scaleVal">100%</span></div>
+              <input type="range" id="scaleRange" min="25" max="220" value="100">
+              <div class="slider-head" style="margin-top:6px;"><span>투명도</span><span id="opacityVal">95%</span></div>
+              <input type="range" id="opacityRange" min="20" max="100" value="95">
+            </div>
+            <div class="seg-row">
+              <button class="chip-btn" id="layerBackBtn">뒤로 보내기</button>
+              <button class="chip-btn" id="layerFrontBtn">앞으로 보내기</button>
+              <button class="chip-btn" id="layerResetBtn">위치 초기화</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">현재 추천 사이즈 · 핏 요약</h2>
+          <p class="card-sub" id="quickSizeSummary">175cm · 68kg · 레귤러 핏 기준</p>
+          <div class="fit-item">
+            <strong id="quickSizeHeadline">상의 L(100) · 아우터 L(100) · 하의 30인치(M)</strong>
+            <p id="quickFitLine">어깨선이 자연스럽게 떨어지고 품에 적당한 여유가 남아 목도리·니트를 레이어드해도 답답하지 않은 실루엣이에요.</p>
+          </div>
+          <div style="margin-top:12px;">
+            <a class="cta-link" href="prompt:핏룸 (공유용)에 올린 내 사진과 옷으로 정면·측면·뒷모습 실사 착샷을 빠르게 만들어 이 미니앱으로 바로 띄워줘">실사 AI 착샷 요청하기</a>
+            <p class="honest-note">올린 사진은 자동으로 지워지지 않고, ‘내 사진 · 옷’ 탭의 비우기 버튼을 누를 때만 삭제돼요.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MY PHOTO & GARMENT SLOTS -->
+  <section class="panel" id="panel-closet">
+    <div class="card" style="margin-bottom:14px;">
+      <h2 class="card-title">내 사진 올리기</h2>
+      <p class="card-sub">정면·측면·뒷모습 사진을 올리면 3D 회전할 때 각도에 맞춰 자동으로 바뀌어요. 정면 한 장만 올려도 바로 시작할 수 있어요.</p>
+      <label class="consent-box" id="consentBox">
+        <input type="checkbox" id="safetyConsentCheck">
+        <div>
+          <strong>본인 사진 · 촬영 동의 확인 (필수)</strong>
+          <small>본인 사진이거나 동의를 받은 사진만 올립니다. 타인·미성년자 사진 도용 및 부적절한 의상 합성은 차단됩니다.</small>
+        </div>
+      </label>
+      <div class="status-row" id="uploadStatusRow"></div>
+      <div class="slot-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));" id="personPhotoGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">옷 · 소품 이미지 넣기</h2>
+      <p class="card-sub">배경이 깔끔한 상품 사진이나 누끼 이미지를 올리면 훨씬 자연스럽게 맞아요. 올린 뒤 바로 ‘착샷 · 3D’ 탭에서 위치와 크기를 조절할 수 있어요.</p>
+      <div class="slot-grid" id="garmentSlotGrid"></div>
+      <div class="seg-row" style="margin-top:14px;">
+        <a class="cta-link" href="prompt:핏룸 (공유용)에 올린 내 사진과 옷으로 정면·측면·뒷모습 실사 착샷을 빠르게 만들어 이 미니앱으로 바로 띄워줘">이 조합으로 실사 착샷 만들기 (빠르게 요청)</a>
+      </div>
+      <div class="seg-row" style="margin-top:8px;">
+        <button class="cta-btn cta-ghost" id="clearAllBtn" style="color:var(--red);">이전 사진 · 옷 전부 비우기</button>
+        <button class="cta-btn cta-ghost" id="goStageBtn">착샷 · 3D 화면으로</button>
+      </div>
+      <p class="honest-note">올린 사진과 옷은 그대로 유지돼요. 지우고 싶을 때만 위 ‘이전 사진 · 옷 전부 비우기’ 버튼을 눌러 주세요.</p>
+    </div>
+  </section>
+
+  <!-- TAB 3: SIZE & FIT CALCULATOR -->
+  <section class="panel" id="panel-size">
+    <div class="layout-grid two-col">
+      <div class="card">
+        <h2 class="card-title">내 신체 정보 · 선호 핏</h2>
+        <p class="card-sub">입력하는 즉시 사이즈와 핏 설명이 바뀌고 자동으로 저장돼요.</p>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="heightInput">키 (cm)</label>
+            <input type="number" id="heightInput" min="130" max="220" step="1" value="175">
+          </div>
+          <div class="field">
+            <label for="weightInput">몸무게 (kg)</label>
+            <input type="number" id="weightInput" min="35" max="150" step="1" value="68">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="shoeInput">평소 발 사이즈 (mm)</label>
+          <input type="number" id="shoeInput" min="210" max="310" step="5" value="265">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="genderSelect">사이즈 기준</label>
+            <select id="genderSelect">
+              <option value="unisex">공용 · 남성 기준</option>
+              <option value="women">여성 기준</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="buildSelect">체형 특징</label>
+            <select id="buildSelect">
+              <option value="slim">슬림·마른 편</option>
+              <option value="avg" selected>보통 체형</option>
+              <option value="broad">어깨·상체 발달</option>
+              <option value="lower">하체·허벅지 탄탄</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="brandFitSelect">브랜드 · 핏 기준</label>
+            <select id="brandFitSelect">
+              <option value="standard">표준 SPA (무탠다드·유니클로)</option>
+              <option value="street">오버사이즈 · 스트릿 브랜드</option>
+              <option value="slim_brand">슬림 · 포멀/정장 브랜드</option>
+              <option value="global">글로벌/해외 브랜드 (여유 있게 나옴)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="stretchSelect">원단 신축성</label>
+            <select id="stretchSelect">
+              <option value="none">논스트레치 (코트·생지 데님)</option>
+              <option value="mid" selected>보통 (면·니트·스웨트)</option>
+              <option value="high">좋음 (스판·저지·트레이닝)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-top:4px;">
+          <div class="field">
+            <label for="shoulderOptInput">내 어깨너비 cm (선택)</label>
+            <input type="number" id="shoulderOptInput" min="32" max="60" step="0.5" placeholder="미입력 시 자동 추정">
+          </div>
+          <div class="field">
+            <label for="waistOptInput">내 허리둘레 in (선택)</label>
+            <input type="number" id="waistOptInput" min="22" max="44" step="1" placeholder="미입력 시 자동 추정">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>선호하는 핏</label>
+          <div class="seg-row" style="margin-top:0;">
+            <button class="chip-btn" data-fit="slim">슬림 핏</button>
+            <button class="chip-btn active" data-fit="regular">레귤러</button>
+            <button class="chip-btn" data-fit="semi">세미오버</button>
+            <button class="chip-btn" data-fit="over">오버핏</button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label style="display:block; font-size:12px; font-weight:600; color:var(--quiet); margin-bottom:6px;">현재 코디 저장하기</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="saveNameInput" placeholder="예: 겨울 데이트 코디" style="flex:1; min-height:46px; padding:0 12px; border:0; border-radius:12px; background:var(--fill); color:var(--text); font:inherit; font-size:14px;">
+            <button class="cta-btn" id="saveLookBtn" style="width:auto; min-width:86px;">저장</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="card">
+          <h2 class="card-title">추천 구매 사이즈</h2>
+          <p class="card-sub" id="bmiCaption">BMI 22.2 · 표준 체형 기준</p>
+          <div class="size-hero" id="sizeHero"></div>
+          <div class="fit-item" style="margin-top:12px;">
+            <strong>부위별 권장 실측 (단면 cm 기준)</strong>
+            <table class="measure-table" id="measureTable"></table>
+          </div>
+          <div class="fit-lines" id="fitLines" style="margin-top:12px;"></div>
+          <p class="honest-note" style="margin-bottom:0;">AI 착샷과 사이즈 추천은 추정치예요. 실제 브랜드 패턴·소재 두께·개인 체형 비율에 따라 뒷모습 디테일과 기장감은 실물과 다를 수 있어요.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">쇼핑몰 실측 비교 판정기</h2>
+          <p class="card-sub">사고 싶은 옷 상세페이지의 단면 실측(cm)을 적으면 내 권장 사이즈와 ±cm 차이를 바로 판정해 반품 실수를 줄여 줘요.</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="itemTypeSelect">비교할 품목</label>
+              <select id="itemTypeSelect">
+                <option value="top">상의 (어깨·가슴·총장)</option>
+                <option value="outer">아우터 (어깨·가슴·총장)</option>
+                <option value="bottom">하의 (허리·밑위·총장)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="itemAInput" id="itemALabel">상품 어깨 (cm)</label>
+              <input type="number" id="itemAInput" step="0.5" placeholder="예: 52">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="itemBInput" id="itemBLabel">상품 가슴 (cm)</label>
+              <input type="number" id="itemBInput" step="0.5" placeholder="예: 61">
+            </div>
+            <div class="field">
+              <label for="itemCInput" id="itemCLabel">상품 총장 (cm)</label>
+              <input type="number" id="itemCInput" step="0.5" placeholder="예: 71">
+            </div>
+          </div>
+          <div id="compareResultBox" class="fit-item" style="margin-top:4px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">저장한 코디 목록</h2>
+          <p class="card-sub">자주 입는 조합과 추천 사이즈를 따로 남겨 둘 수 있어요.</p>
+          <div id="savedLooksWrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- TAB 4: PROJECT / SAFETY / PRIVACY -->
+  <section class="panel" id="panel-about">
+    <div class="layout-grid two-col">
+      <div class="card">
+        <h2 class="card-title">핏룸 기획 · 차별성</h2>
+        <p class="card-sub">기존 쇼핑몰 가상 피팅과 무엇이 다른지 정리했어요.</p>
+        <div class="info-list">
+          <div class="info-item">
+            <strong>한 줄 핵심 가치</strong>
+            <p>“사이즈 미스 반품을 줄이는 실사 3각도 가상 피팅 + 브랜드 실측 cm 자동 판정기”</p>
+          </div>
+          <div class="info-item">
+            <strong>자사몰 기능 대비 차별점</strong>
+            <p>무신사·에이블리는 자사 상품 위주지만, 핏룸은 <strong>타사 쇼핑몰·중고거래·내 옷장 옷을 한곳에서 믹스매치</strong>하고 단면 실측(±cm)까지 비교해요.</p>
+          </div>
+          <div class="info-item">
+            <strong>비용 · 수익 모델 설계</strong>
+            <p>1) 일일 무료 크레딧 + 저해상도 프리뷰로 API 비용 절감 2) 고화질·다각도 합성 구독제 3) 쇼핑몰 제휴(CPA) 링크 4) 소규모 패션몰 B2B 위젯 연동</p>
+          </div>
+          <div class="info-item">
+            <strong>기술 로드맵 (정직한 현재 상태)</strong>
+            <p>현재 버전은 브라우저 단독으로 동작하는 <strong>오프라인 프로토타입</strong>(사전 생성 데모 + 수동/요청형 합성)이며, 정식 서비스 시 서버사이드 VTON API·계정별 인증·큐 비동기 처리로 확장해요.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">개인정보 · 안전 정책</h2>
+        <p class="card-sub">실제 인물 사진을 다루는 만큼 안전장치를 먼저 설계했어요.</p>
+        <div class="info-list">
+          <div class="info-item">
+            <strong>3대 안전 차단 원칙</strong>
+            <p>• 본인 미동의·타인·미성년자 사진 합성 금지<br>• 노출 의상·수영복·부적절 합성 요청 거절<br>• 생성 결과는 ‘AI 추정 이미지’로 명확히 표기</p>
+          </div>
+          <div class="info-item">
+            <strong>현재 저장 현황 (브라우저 로컬)</strong>
+            <p id="privacyStorageSummary">계산 중…</p>
+          </div>
+          <div class="info-item">
+            <strong>공유 링크 주의사항</strong>
+            <p>보기 전용 링크를 켜 두면 링크를 가진 사람이 현재 화면·저장 상태를 볼 수 있어요. 본인 사진이 담긴 상태로 외부에 공유하기 전에 아래 비우기 버튼을 눌러 주세요.</p>
+          </div>
+        </div>
+        <div class="seg-row" style="margin-top:14px;">
+          <button class="cta-btn cta-ghost" id="privacyClearBtn" style="color:var(--red);">저장된 사진·동의 상태 전부 초기화</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<input type="file" accept="image/*" id="hiddenFileInput" class="hidden-input">
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <img class="lightbox-img" id="lightboxImg" src="images/outfit_winter_front.jpg" alt="확대 착샷">
+  <div class="lightbox-bar">
+    <button class="chip-btn" data-lb-angle="0">정면</button>
+    <button class="chip-btn" data-lb-angle="45">측면</button>
+    <button class="chip-btn" data-lb-angle="180">뒷모습</button>
+  </div>
+  <div class="lightbox-bar">
+    <a class="chip-btn" id="lightboxDownload" download="fitroom-look.jpg">💾 저장·공유</a>
+    <button class="chip-btn active" id="lightboxClose">닫기</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="share-data.js"></script>
+<script>
+(() => {
+  const SAMPLE_IMAGES = {
+    latest: {
+      0: 'images/latest_front.jpg',
+      45: 'images/latest_side.jpg',
+      180: 'images/latest_back.jpg'
+    },
+    winter: {
+      0: 'images/outfit_winter_front.jpg',
+      45: 'images/outfit_winter_side.jpg',
+      180: 'images/outfit_winter_back.jpg'
+    },
+    base: {
+      0: 'images/model_front.jpg',
+      45: 'images/model_side.jpg',
+      180: 'images/model_back.jpg'
+    }
+  };
+
+  const GARMENT_CATEGORIES = [
+    { key: 'outer', label: '아우터', hint: '코트·패딩·자켓', defaultY: -4, defaultScale: 108, z: 30 },
+    { key: 'top', label: '상의', hint: '니트·셔츠·맨투맨', defaultY: -12, defaultScale: 92, z: 20 },
+    { key: 'bottom', label: '하의', hint: '슬랙스·청바지', defaultY: 18, defaultScale: 92, z: 18 },
+    { key: 'shoes', label: '신발', hint: '더비·스니커즈·부츠', defaultY: 40, defaultScale: 52, z: 15 },
+    { key: 'belt', label: '벨트', hint: '가죽·패브릭 벨트', defaultY: 3, defaultScale: 48, z: 25 },
+    { key: 'scarf', label: '목도리', hint: '머플러·넥워머', defaultY: -26, defaultScale: 46, z: 40 },
+    { key: 'acc', label: '액세서리', hint: '모자·가방·안경·목걸이', defaultY: -36, defaultScale: 40, z: 50 }
+  ];
+
+  const PERSON_SLOTS = [
+    { key: '0', label: '정면 사진' },
+    { key: '45', label: '3/4 측면' },
+    { key: '180', label: '뒷모습' }
+  ];
+
+  const LS = {
+    get(key, fallback = null) {
+      try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : JSON.parse(v);
+      } catch { return fallback; }
+    },
+    set(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+        return true;
+      } catch {
+        showToast('저장 공간이 가득 찼어요. 불필요한 사진을 지워 주세요.');
+        return false;
+      }
+    },
+    del(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
+  };
+
+  // App state
+  let currentAngle = 0; // 0, 45, 180
+  let visualRotY = 0;
+  const LATEST_BATCH_ID = 'batch-1798367542';
+  let latestCleared = LS.get('fitroom_cleared_batch', null) === LATEST_BATCH_ID;
+  let currentSource = 'winter'; // default clean studio sample so thumbnail stays clean
+  let autoSpinTimer = null;
+  let selectedLayerKey = null;
+  let pendingUpload = null; // { type: 'person'|'garment', key: string }
+
+  const profile = {
+    height: LS.get('fitroom_height', 175),
+    weight: LS.get('fitroom_weight', 68),
+    shoe: LS.get('fitroom_shoe_mm', 265),
+    gender: LS.get('fitroom_gender', 'unisex'),
+    build: LS.get('fitroom_build', 'avg'),
+    fit: LS.get('fitroom_fit', 'regular'),
+    brandFit: LS.get('fitroom_brand_fit', 'standard'),
+    stretch: LS.get('fitroom_stretch', 'mid'),
+    shoulderOpt: LS.get('fitroom_shoulder_opt', ''),
+    waistOpt: LS.get('fitroom_waist_opt', '')
+  };
+  let safetyConsented = !!LS.get('fitroom_safety_consent', false);
+
+  let lookbookItems = LS.get('fitroom_lookbook_items', []);
+  let activeLookbookId = null;
+
+  // Preload sample & latest angle images for instant switching
+  ['winter', 'base', 'latest'].forEach(srcKey => {
+    [0, 45, 180].forEach(ang => {
+      const pre = new Image();
+      pre.src = SAMPLE_IMAGES[srcKey][ang];
+    });
+  });
+
+  // Stored photos/garments
+  const personPhotos = {};
+  PERSON_SLOTS.forEach(s => {
+    const saved = LS.get(`fitroom_person_${s.key}`, null);
+    if (saved) personPhotos[s.key] = saved;
+  });
+
+  const garments = {};
+  GARMENT_CATEGORIES.forEach(c => {
+    const saved = LS.get(`fitroom_garment_${c.key}`, null);
+    if (saved) garments[c.key] = saved;
+  });
+
+  let savedLooks = LS.get('fitroom_share_saved_looks', [
+    {
+      id: 'sample-1',
+      name: '겨울 코트 풀코디 (샘플)',
+      source: 'winter',
+      summary: '카멜 코트 · 블랙 목도리 · 차콜 슬랙스 · 더비슈즈',
+      createdAt: '기본 제공'
+    }
+  ]);
+
+  const $ = id => document.getElementById(id);
+  const toastEl = $('toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // Compress uploaded image safely for localStorage
+  function compressImage(file, maxW = 720, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let { width, height } = img;
+          const scale = Math.min(1, maxW / Math.max(width, height));
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          let dataUrl = canvas.toDataURL(mime, mime === 'image/jpeg' ? quality : undefined);
+          if (dataUrl.length > 520000 && mime === 'image/png') {
+            dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          }
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${target}`));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  $('goStageBtn').addEventListener('click', () => {
+    currentSource = 'mine';
+    syncSourceButtons();
+    renderStage();
+    document.querySelector('[data-tab="stage"]').click();
+  });
+
+  function performClearAll(resetConsent = false) {
+    PERSON_SLOTS.forEach(s => {
+      delete personPhotos[s.key];
+      LS.del(`fitroom_person_${s.key}`);
+    });
+    GARMENT_CATEGORIES.forEach(c => {
+      delete garments[c.key];
+      LS.del(`fitroom_garment_${c.key}`);
+    });
+    if (resetConsent) {
+      safetyConsented = false;
+      LS.del('fitroom_safety_consent');
+      const chk = $('safetyConsentCheck');
+      if (chk) chk.checked = false;
+    }
+    latestCleared = true;
+    LS.set('fitroom_cleared_batch', LATEST_BATCH_ID);
+    selectedLayerKey = null;
+    currentSource = 'winter';
+    currentAngle = 0;
+    syncAngleButtons();
+    syncSourceButtons();
+    renderPersonSlots();
+    renderGarmentSlots();
+    renderLookbookStrip();
+    updateStatusAndPrivacy();
+    renderStage();
+  }
+
+  $('clearAllBtn').addEventListener('click', () => {
+    performClearAll(false);
+    showToast('올린 사진과 띄워진 착샷을 싹 비웠어요!');
+  });
+  const privClear = $('privacyClearBtn');
+  if (privClear) {
+    privClear.addEventListener('click', () => {
+      performClearAll(true);
+      showToast('저장된 사진과 동의 상태를 모두 초기화했어요.');
+    });
+  }
+
+  // 3D Stage rendering
+  function getStageImage(source, angle) {
+    if (source === 'lookbook' && activeLookbookId) {
+      const item = lookbookItems.find(x => x.id === activeLookbookId);
+      if (item && item.images) {
+        return item.images[angle] || item.images[0] || SAMPLE_IMAGES.winter[0];
+      }
+    }
+    if (source === 'latest' && latestCleared) {
+      return SAMPLE_IMAGES.winter[angle] || SAMPLE_IMAGES.winter[0];
+    }
+    if (source === 'mine') {
+      if (personPhotos[String(angle)]) return personPhotos[String(angle)];
+      if (personPhotos['0']) return personPhotos['0'];
+      return SAMPLE_IMAGES.base[angle] || SAMPLE_IMAGES.base[0];
+    }
+    return (SAMPLE_IMAGES[source] && SAMPLE_IMAGES[source][angle]) || SAMPLE_IMAGES.winter[0];
+  }
+
+  function renderStage() {
+    const img = $('stageBaseImg');
+    const currentSrc = getStageImage(currentSource, currentAngle);
+    img.src = currentSrc;
+    const dl = $('downloadStageBtn');
+    if (dl) {
+      dl.removeAttribute('href');
+      dl.download = `fitroom-${currentSource}-${currentAngle}.jpg`;
+    }
+    const angleText = currentAngle === 0 ? '정면 · 0°' : (currentAngle === 45 ? '3/4 측면 · 45°' : '뒷모습 · 180°');
+    $('angleLabel').textContent = angleText;
+
+    const lbItem = currentSource === 'lookbook' ? lookbookItems.find(x => x.id === activeLookbookId) : null;
+    syncCompareSlider(currentSrc, lbItem);
+    const lookText = lbItem
+      ? `룩북 · ${lbItem.label}`
+      : currentSource === 'latest'
+      ? '최신 실사 착샷'
+      : currentSource === 'winter'
+      ? '겨울 코트 풀코디 (샘플)'
+      : currentSource === 'base'
+      ? '기본 체형 사진 (샘플)'
+      : (personPhotos['0'] ? '내 사진 + 옷' : '샘플 + 올린 옷 미리보기');
+    $('lookLabel').textContent = lookText;
+    $('headerBadge').textContent = lbItem ? '룩북 비교 중' : currentSource === 'latest' ? '최신 실사 착샷' : currentSource === 'mine' ? '내 코디 모드' : '샘플 실사 룩';
+
+    // 3D perspective tilt matching angle
+    const stageInner = $('stageInner');
+    const tilt = Math.max(-22, Math.min(22, visualRotY * 0.25));
+    stageInner.style.transform = `rotateY(${tilt}deg)`;
+
+    // Render garment overlays only in 'mine' mode or if user explicitly turns them on
+    const overlay = $('overlayLayer');
+    overlay.innerHTML = '';
+    const activeEntries = GARMENT_CATEGORIES
+      .map(cat => ({ cat, item: garments[cat.key] }))
+      .filter(x => x.item && x.item.on && currentSource === 'mine');
+
+    activeEntries.sort((a, b) => (a.item.z ?? a.cat.z) - (b.item.z ?? b.cat.z));
+
+    activeEntries.forEach(({ cat, item }) => {
+      const el = document.createElement('img');
+      el.src = item.data;
+      el.alt = cat.label;
+      el.className = 'garment-overlay' + (selectedLayerKey === cat.key ? ' selected' : '');
+      el.style.zIndex = String(item.z ?? cat.z);
+      el.style.opacity = String((item.opacity ?? 95) / 100);
+      const tx = item.x ?? 0;
+      const ty = item.y ?? cat.defaultY;
+      const sc = (item.scale ?? cat.defaultScale) / 100;
+      el.style.transform = `translate(calc(-50% + ${tx}%), calc(-50% + ${ty}%)) scale(${sc})`;
+      el.addEventListener('pointerdown', ev => startOverlayDrag(ev, cat.key));
+      el.addEventListener('click', ev => {
+        ev.stopPropagation();
+        selectedLayerKey = cat.key;
+        renderStage();
+        renderLayerControls();
+      });
+      overlay.appendChild(el);
+    });
+
+    renderLayerControls();
+  }
+
+  function renderLayerControls() {
+    const pills = $('activeLayerPills');
+    pills.innerHTML = '';
+    const activeItems = GARMENT_CATEGORIES.filter(c => garments[c.key] && garments[c.key].on);
+    const wrap = $('selectedSliderWrap');
+    const sub = $('overlayControlSub');
+
+    if (activeItems.length === 0) {
+      sub.textContent = '‘내 사진 · 옷’ 탭에서 옷 이미지를 올리면 사진 위에서 직접 드래그·확대·투명도 조절할 수 있어요.';
+      wrap.style.display = 'none';
+      return;
+    }
+    if (currentSource !== 'mine') {
+      sub.textContent = '올린 옷이 있어요! 위의 ‘내 사진 + 옷’ 버튼을 누르면 바로 화면에 얹혀요.';
+      wrap.style.display = 'none';
+      return;
+    }
+    sub.textContent = '옷 이미지를 직접 손가락으로 끌어서 옮기거나 아래 슬라이더로 크기·투명도를 맞춰 보세요.';
+
+    if (!selectedLayerKey || !garments[selectedLayerKey] || !garments[selectedLayerKey].on) {
+      selectedLayerKey = activeItems[0].key;
+    }
+
+    activeItems.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'layer-pill' + (selectedLayerKey === c.key ? ' active' : '');
+      b.textContent = c.label;
+      b.addEventListener('click', () => {
+        selectedLayerKey = c.key;
+        renderStage();
+      });
+      pills.appendChild(b);
+    });
+
+    const cur = garments[selectedLayerKey];
+    const cat = GARMENT_CATEGORIES.find(c => c.key === selectedLayerKey);
+    if (cur && cat) {
+      wrap.style.display = 'block';
+      const sc = cur.scale ?? cat.defaultScale;
+      const op = cur.opacity ?? 95;
+      $('scaleRange').value = sc;
+      $('scaleVal').textContent = `${sc}%`;
+      $('opacityRange').value = op;
+      $('opacityVal').textContent = `${op}%`;
+    }
+  }
+
+  // Drag overlay garment
+  function startOverlayDrag(ev, key) {
+    ev.stopPropagation();
+    selectedLayerKey = key;
+    const item = garments[key];
+    const cat = GARMENT_CATEGORIES.find(c => c.key === key);
+    if (!item || !cat) return;
+    const rect = $('stageShell').getBoundingClientRect();
+    const startX = ev.clientX;
+    const startY = ev.clientY;
+    const initX = item.x ?? 0;
+    const initY = item.y ?? cat.defaultY;
+
+    const onMove = e => {
+      const dx = ((e.clientX - startX) / rect.width) * 100;
+      const dy = ((e.clientY - startY) / rect.height) * 100;
+      item.x = Math.max(-45, Math.min(45, Math.round(initX + dx)));
+      item.y = Math.max(-48, Math.min(48, Math.round(initY + dy)));
+      renderStage();
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      LS.set(`fitroom_garment_${key}`, item);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
+
+  // Drag stage to spin 3D angles
+  let stageDragStartX = null;
+  let stageAccum = 0;
+  $('stageShell').addEventListener('pointerdown', e => {
+    if (e.target.classList.contains('garment-overlay')) return;
+    stopAutoSpin();
+    stageDragStartX = e.clientX;
+    stageAccum = 0;
+    $('stageInner').classList.add('dragging');
+  });
+  window.addEventListener('pointermove', e => {
+    if (stageDragStartX === null) return;
+    const dx = e.clientX - stageDragStartX;
+    visualRotY = dx * 0.45;
+    stageAccum = dx;
+    const tilt = Math.max(-20, Math.min(20, visualRotY * 0.35));
+    $('stageInner').style.transform = `rotateY(${tilt}deg)`;
+  });
+  window.addEventListener('pointerup', () => {
+    if (stageDragStartX === null) return;
+    $('stageInner').classList.remove('dragging');
+    const order = [0, 45, 180];
+    let idx = order.indexOf(currentAngle);
+    const absMove = Math.abs(stageAccum);
+    if (stageAccum < -45) idx = (idx + 1) % order.length;
+    else if (stageAccum > 45) idx = (idx - 1 + order.length) % order.length;
+    currentAngle = order[idx];
+    visualRotY = 0;
+    stageDragStartX = null;
+    syncAngleButtons();
+    renderStage();
+    if (absMove < 8) {
+      openLightbox();
+    }
+  });
+
+  // Sliders & layer buttons
+  $('scaleRange').addEventListener('input', e => {
+    if (!selectedLayerKey || !garments[selectedLayerKey]) return;
+    const val = Number(e.target.value);
+    garments[selectedLayerKey].scale = val;
+    $('scaleVal').textContent = `${val}%`;
+    renderStage();
+  });
+  $('scaleRange').addEventListener('change', () => {
+    if (selectedLayerKey && garments[selectedLayerKey]) LS.set(`fitroom_garment_${selectedLayerKey}`, garments[selectedLayerKey]);
+  });
+  $('opacityRange').addEventListener('input', e => {
+    if (!selectedLayerKey || !garments[selectedLayerKey]) return;
+    const val = Number(e.target.value);
+    garments[selectedLayerKey].opacity = val;
+    $('opacityVal').textContent = `${val}%`;
+    renderStage();
+  });
+  $('opacityRange').addEventListener('change', () => {
+    if (selectedLayerKey && garments[selectedLayerKey]) LS.set(`fitroom_garment_${selectedLayerKey}`, garments[selectedLayerKey]);
+  });
+  $('layerFrontBtn').addEventListener('click', () => {
+    if (!selectedLayerKey || !garments[selectedLayerKey]) return;
+    garments[selectedLayerKey].z = (garments[selectedLayerKey].z ?? 20) + 10;
+    LS.set(`fitroom_garment_${selectedLayerKey}`, garments[selectedLayerKey]);
+    renderStage();
+  });
+  $('layerBackBtn').addEventListener('click', () => {
+    if (!selectedLayerKey || !garments[selectedLayerKey]) return;
+    garments[selectedLayerKey].z = Math.max(5, (garments[selectedLayerKey].z ?? 20) - 10);
+    LS.set(`fitroom_garment_${selectedLayerKey}`, garments[selectedLayerKey]);
+    renderStage();
+  });
+  $('layerResetBtn').addEventListener('click', () => {
+    if (!selectedLayerKey || !garments[selectedLayerKey]) return;
+    const cat = GARMENT_CATEGORIES.find(c => c.key === selectedLayerKey);
+    garments[selectedLayerKey].x = 0;
+    garments[selectedLayerKey].y = cat.defaultY;
+    garments[selectedLayerKey].scale = cat.defaultScale;
+    garments[selectedLayerKey].opacity = 95;
+    garments[selectedLayerKey].z = cat.z;
+    LS.set(`fitroom_garment_${selectedLayerKey}`, garments[selectedLayerKey]);
+    renderStage();
+    showToast('위치를 기본값으로 되돌렸어요.');
+  });
+
+  // Angle buttons
+  function syncAngleButtons() {
+    document.querySelectorAll('[data-angle]').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.angle) === currentAngle);
+    });
+  }
+  document.querySelectorAll('[data-angle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAutoSpin();
+      currentAngle = Number(btn.dataset.angle);
+      syncAngleButtons();
+      renderStage();
+    });
+  });
+
+  function stopAutoSpin() {
+    if (autoSpinTimer) {
+      clearInterval(autoSpinTimer);
+      autoSpinTimer = null;
+      $('autoSpinBtn').classList.remove('active');
+      $('autoSpinBtn').textContent = '자동 회전';
+    }
+  }
+  $('autoSpinBtn').addEventListener('click', () => {
+    if (autoSpinTimer) {
+      stopAutoSpin();
+      return;
+    }
+    const order = [0, 45, 180];
+    $('autoSpinBtn').classList.add('active');
+    $('autoSpinBtn').textContent = '회전 멈추기';
+    autoSpinTimer = setInterval(() => {
+      const idx = (order.indexOf(currentAngle) + 1) % order.length;
+      currentAngle = order[idx];
+      syncAngleButtons();
+      renderStage();
+    }, 1500);
+  });
+
+  // Source buttons
+  function syncSourceButtons() {
+    const latestBtn = document.querySelector('[data-source="latest"]');
+    if (latestBtn) latestBtn.style.display = latestCleared ? 'none' : '';
+    document.querySelectorAll('[data-source]').forEach(b => {
+      b.classList.toggle('active', b.dataset.source === currentSource);
+    });
+    document.querySelectorAll('.preset-card').forEach(c => {
+      const match = (c.dataset.preset === 'winter' && currentSource === 'winter' && currentAngle === 0)
+        || (c.dataset.preset === 'base' && currentSource === 'base')
+        || (c.dataset.preset === 'winter_side' && currentSource === 'winter' && currentAngle === 45);
+      c.classList.toggle('active', match);
+    });
+  }
+  document.querySelectorAll('[data-source]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAutoSpin();
+      currentSource = btn.dataset.source;
+      syncSourceButtons();
+      renderStage();
+    });
+  });
+  document.querySelectorAll('.preset-card').forEach(card => {
+    card.addEventListener('click', () => {
+      stopAutoSpin();
+      if (card.dataset.preset === 'winter') { currentSource = 'winter'; currentAngle = 0; }
+      if (card.dataset.preset === 'base') { currentSource = 'base'; currentAngle = 0; }
+      if (card.dataset.preset === 'winter_side') { currentSource = 'winter'; currentAngle = 45; }
+      syncAngleButtons();
+      syncSourceButtons();
+      renderStage();
+    });
+  });
+
+  // Lightbox & Lookbook Gallery
+  function toShareDataUrl(imgEl, rawSrc) {
+    if (typeof rawSrc === 'string' && rawSrc.startsWith('data:image/')) return rawSrc;
+    if (window.FITROOM_DATA_URLS && rawSrc && window.FITROOM_DATA_URLS[rawSrc]) {
+      return window.FITROOM_DATA_URLS[rawSrc];
+    }
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      const c = document.createElement('canvas');
+      c.width = imgEl.naturalWidth;
+      c.height = imgEl.naturalHeight;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(imgEl, 0, 0);
+      return c.toDataURL('image/jpeg', 0.92);
+    }
+    return null;
+  }
+
+  function dataUrlToBlobUrl(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    const bstr = atob(parts[1]);
+    const n = bstr.length;
+    const u8 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u8[i] = bstr.charCodeAt(i);
+    return URL.createObjectURL(new Blob([u8], { type: mime }));
+  }
+
+  function triggerDownload(imgEl, rawSrc, filename) {
+    try {
+      const dataUrl = toShareDataUrl(imgEl, rawSrc);
+      if (!dataUrl) {
+        showToast('이미지를 불러온 뒤 다시 눌러 주세요.');
+        return;
+      }
+      let href = dataUrl;
+      let isBlob = false;
+      try {
+        href = dataUrlToBlobUrl(dataUrl);
+        isBlob = true;
+      } catch (_) {}
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        if (isBlob) URL.revokeObjectURL(href);
+      }, 1500);
+      showToast('공유 시트에서 "이미지 저장"을 누르면 갤러리에 저장돼요.');
+    } catch (err) {
+      showToast('저장 오류: ' + (err && err.name ? err.name : '알 수 없음'));
+    }
+  }
+
+  const stageDlBtn = $('downloadStageBtn');
+  if (stageDlBtn) {
+    stageDlBtn.addEventListener('click', e => {
+      e.preventDefault();
+      const src = getStageImage(currentSource, currentAngle);
+      triggerDownload($('stageBaseImg'), src, `fitroom-${currentSource}-${currentAngle}.jpg`);
+    });
+  }
+
+  const lbDlBtn = $('lightboxDownload');
+  if (lbDlBtn) {
+    lbDlBtn.addEventListener('click', e => {
+      e.preventDefault();
+      const src = getStageImage(currentSource, currentAngle);
+      triggerDownload($('lightboxImg'), src, `fitroom-${currentSource}-${currentAngle}.jpg`);
+    });
+  }
+
+  function openLightbox() {
+    const lb = $('lightbox');
+    const src = getStageImage(currentSource, currentAngle);
+    $('lightboxImg').src = src;
+    const dl = $('lightboxDownload');
+    dl.removeAttribute('href');
+    dl.download = `fitroom-${currentSource}-${currentAngle}.jpg`;
+    document.querySelectorAll('[data-lb-angle]').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.lbAngle) === currentAngle);
+    });
+    lb.classList.add('open');
+  }
+  $('zoomStageBtn').addEventListener('click', openLightbox);
+  $('lightboxClose').addEventListener('click', () => $('lightbox').classList.remove('open'));
+  $('lightbox').addEventListener('click', e => {
+    if (e.target === $('lightbox')) $('lightbox').classList.remove('open');
+  });
+  document.querySelectorAll('[data-lb-angle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentAngle = Number(btn.dataset.lbAngle);
+      syncAngleButtons();
+      renderStage();
+      openLightbox();
+    });
+  });
+
+  function renderLookbookStrip() {
+    const strip = $('lookbookStrip');
+    if (!strip) return;
+    strip.innerHTML = '';
+
+    const builtins = [
+      { id: 'builtin-winter', label: '코트 샘플', src: 'winter', thumb: SAMPLE_IMAGES.winter[0] },
+      { id: 'builtin-base', label: '기본 샘플', src: 'base', thumb: SAMPLE_IMAGES.base[0] }
+    ];
+    if (!latestCleared) {
+      builtins.splice(1, 0, { id: 'builtin-latest', label: '최신 착샷', src: 'latest', thumb: SAMPLE_IMAGES.latest[0] });
+    }
+
+    builtins.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'lb-item' + (currentSource === item.src ? ' active' : '');
+      const im = document.createElement('img');
+      im.src = item.thumb;
+      im.alt = item.label;
+      const sp = document.createElement('span');
+      sp.textContent = item.label;
+      btn.appendChild(im);
+      btn.appendChild(sp);
+      btn.addEventListener('click', () => {
+        stopAutoSpin();
+        currentSource = item.src;
+        activeLookbookId = null;
+        syncSourceButtons();
+        renderStage();
+        renderLookbookStrip();
+      });
+      strip.appendChild(btn);
+    });
+
+    lookbookItems.forEach((item, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'lb-item' + (currentSource === 'lookbook' && activeLookbookId === item.id ? ' active' : '');
+      wrap.setAttribute('role', 'button');
+      const im = document.createElement('img');
+      im.src = (item.images && item.images[0]) || SAMPLE_IMAGES.winter[0];
+      im.alt = item.label;
+      const sp = document.createElement('span');
+      sp.textContent = item.label;
+      const del = document.createElement('button');
+      del.className = 'lb-del';
+      del.textContent = '×';
+      del.setAttribute('aria-label', '룩북 항목 삭제');
+      del.addEventListener('click', ev => {
+        ev.stopPropagation();
+        lookbookItems.splice(idx, 1);
+        LS.set('fitroom_lookbook_items', lookbookItems);
+        if (activeLookbookId === item.id) {
+          activeLookbookId = null;
+          currentSource = 'winter';
+          syncSourceButtons();
+          renderStage();
+        }
+        renderLookbookStrip();
+        showToast('룩북에서 삭제했어요.');
+      });
+      wrap.appendChild(im);
+      wrap.appendChild(sp);
+      wrap.appendChild(del);
+      wrap.addEventListener('click', () => {
+        stopAutoSpin();
+        currentSource = 'lookbook';
+        activeLookbookId = item.id;
+        syncSourceButtons();
+        renderStage();
+        renderLookbookStrip();
+      });
+      strip.appendChild(wrap);
+    });
+  }
+
+  $('pinLookbookBtn').addEventListener('click', () => {
+    const imgs = {
+      0: getStageImage(currentSource, 0),
+      45: getStageImage(currentSource, 45),
+      180: getStageImage(currentSource, 180)
+    };
+    if (lookbookItems.length >= 6) {
+      showToast('룩북은 최대 6벌까지 담을 수 있어요. 안 보는 항목을 먼저 지워 주세요.');
+      return;
+    }
+    const now = new Date();
+    const label = `${now.getMonth() + 1}/${now.getDate()} 코디 ${lookbookItems.length + 1}`;
+    const newItem = { id: 'lb-' + Date.now(), label, images: imgs };
+    lookbookItems.unshift(newItem);
+    if (!LS.set('fitroom_lookbook_items', lookbookItems)) {
+      lookbookItems.shift();
+      return;
+    }
+    renderLookbookStrip();
+    showToast(`‘${label}’을(를) 룩북에 담았어요!`);
+  });
+
+  // File upload handling
+  const fileInput = $('hiddenFileInput');
+  function triggerUpload(type, key) {
+    if (type === 'person' && !safetyConsented) {
+      const box = $('consentBox');
+      if (box) {
+        box.classList.add('warn');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => box.classList.remove('warn'), 2200);
+      }
+      showToast('먼저 위의 본인 사진 · 촬영 동의에 체크해 주세요.');
+      return;
+    }
+    pendingUpload = { type, key };
+    fileInput.value = '';
+    fileInput.click();
+  }
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file || !pendingUpload) return;
+    try {
+      const dataUrl = await compressImage(file, pendingUpload.type === 'person' ? 680 : 480, 0.74);
+      if (pendingUpload.type === 'person') {
+        personPhotos[pendingUpload.key] = dataUrl;
+        LS.set(`fitroom_person_${pendingUpload.key}`, dataUrl);
+        currentSource = 'mine';
+        currentAngle = Number(pendingUpload.key);
+        syncAngleButtons();
+        syncSourceButtons();
+        renderPersonSlots();
+        updateStatusAndPrivacy();
+        renderStage();
+        showToast('내 사진을 저장했어요!');
+      } else {
+        const cat = GARMENT_CATEGORIES.find(c => c.key === pendingUpload.key);
+        garments[pendingUpload.key] = {
+          data: dataUrl,
+          on: true,
+          x: 0,
+          y: cat.defaultY,
+          scale: cat.defaultScale,
+          opacity: 95,
+          z: cat.z
+        };
+        LS.set(`fitroom_garment_${pendingUpload.key}`, garments[pendingUpload.key]);
+        selectedLayerKey = pendingUpload.key;
+        currentSource = 'mine';
+        syncSourceButtons();
+        renderGarmentSlots();
+        updateStatusAndPrivacy();
+        renderStage();
+        showToast(`${cat.label} 이미지를 올렸어요!`);
+      }
+    } catch {
+      showToast('이미지를 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.');
+    }
+    pendingUpload = null;
+  });
+
+  function renderPersonSlots() {
+    const grid = $('personPhotoGrid');
+    grid.innerHTML = '';
+    PERSON_SLOTS.forEach(slot => {
+      const has = !!personPhotos[slot.key];
+      const box = document.createElement('div');
+      box.className = 'slot-box';
+      box.innerHTML = `
+        <div class="slot-head">
+          <span class="slot-name">${slot.label}</span>
+          <span class="slot-state ${has ? 'on' : ''}">${has ? '등록됨' : '미등록'}</span>
+        </div>
+        <div class="slot-preview">
+          ${has ? `<img src="${personPhotos[slot.key]}" alt="${slot.label}">` : `탭해서<br>${slot.label} 올리기`}
+        </div>
+        <div class="slot-actions">
+          <button class="mini-btn">${has ? '바꾸기' : '올리기'}</button>
+          ${has ? `<button class="mini-btn danger">삭제</button>` : ''}
+        </div>
+      `;
+      box.querySelector('.slot-preview').addEventListener('click', () => triggerUpload('person', slot.key));
+      box.querySelectorAll('.mini-btn')[0].addEventListener('click', () => triggerUpload('person', slot.key));
+      if (has) {
+        box.querySelectorAll('.mini-btn')[1].addEventListener('click', () => {
+          delete personPhotos[slot.key];
+          LS.del(`fitroom_person_${slot.key}`);
+          renderPersonSlots();
+          updateStatusAndPrivacy();
+          renderStage();
+          showToast(`${slot.label}을(를) 지웠어요.`);
+        });
+      }
+      grid.appendChild(box);
+    });
+  }
+
+  function renderGarmentSlots() {
+    const grid = $('garmentSlotGrid');
+    grid.innerHTML = '';
+    GARMENT_CATEGORIES.forEach(cat => {
+      const item = garments[cat.key];
+      const has = !!(item && item.data);
+      const isOn = !!(item && item.on);
+      const box = document.createElement('div');
+      box.className = 'slot-box';
+      box.innerHTML = `
+        <div class="slot-head">
+          <span class="slot-name">${cat.label}</span>
+          <span class="slot-state ${isOn ? 'on' : ''}">${has ? (isOn ? '착용 중' : '숨김') : cat.hint}</span>
+        </div>
+        <div class="slot-preview">
+          ${has ? `<img src="${item.data}" alt="${cat.label}">` : `탭해서<br>${cat.label} 사진 추가`}
+        </div>
+        <div class="slot-actions">
+          ${has
+            ? `<button class="mini-btn ${isOn ? 'active' : ''}">${isOn ? '벗기' : '입기'}</button>
+               <button class="mini-btn">변경</button>
+               <button class="mini-btn danger">삭제</button>`
+            : `<button class="mini-btn">사진 올리기</button>`}
+        </div>
+      `;
+      box.querySelector('.slot-preview').addEventListener('click', () => triggerUpload('garment', cat.key));
+      const btns = box.querySelectorAll('.mini-btn');
+      if (has) {
+        btns[0].addEventListener('click', () => {
+          garments[cat.key].on = !garments[cat.key].on;
+          LS.set(`fitroom_garment_${cat.key}`, garments[cat.key]);
+          renderGarmentSlots();
+          renderStage();
+        });
+        btns[1].addEventListener('click', () => triggerUpload('garment', cat.key));
+        btns[2].addEventListener('click', () => {
+          delete garments[cat.key];
+          LS.del(`fitroom_garment_${cat.key}`);
+          if (selectedLayerKey === cat.key) selectedLayerKey = null;
+          renderGarmentSlots();
+          updateStatusAndPrivacy();
+          renderStage();
+          showToast(`${cat.label}을(를) 삭제했어요.`);
+        });
+      } else {
+        btns[0].addEventListener('click', () => triggerUpload('garment', cat.key));
+      }
+      grid.appendChild(box);
+    });
+  }
+
+  // Size & Fit Calculation Engine
+  function computeSizes() {
+    const h = Math.max(130, Math.min(220, Number(profile.height) || 175));
+    const w = Math.max(35, Math.min(150, Number(profile.weight) || 68));
+    const bmi = w / ((h / 100) ** 2);
+    const isWomen = profile.gender === 'women';
+
+    // Base score index from height & weight
+    let topIdx = 2; // 0:XS,1:S,2:M,3:L,4:XL,5:2XL
+    if (isWomen) {
+      if (w < 46 && h < 158) topIdx = 0;
+      else if (w < 53 && h < 164) topIdx = 1;
+      else if (w < 61 && h < 170) topIdx = 2;
+      else if (w < 70) topIdx = 3;
+      else topIdx = 4;
+    } else {
+      if (w < 56 && h < 168) topIdx = 1;
+      else if (w < 64 && h < 174) topIdx = 2;
+      else if (w < 74 && h < 180) topIdx = 3;
+      else if (w < 84 && h < 186) topIdx = 4;
+      else topIdx = 5;
+    }
+
+    let bottomIdx = topIdx;
+    if (profile.build === 'broad') topIdx = Math.min(5, topIdx + 1);
+    if (profile.build === 'lower') bottomIdx = Math.min(5, bottomIdx + 1);
+    if (profile.build === 'slim') { topIdx = Math.max(0, topIdx - 0); }
+
+    const fitDelta = profile.fit === 'slim' ? 0 : profile.fit === 'regular' ? 0 : profile.fit === 'semi' ? 0 : 1;
+    const brandDelta = profile.brandFit === 'slim_brand' ? 1 : (profile.brandFit === 'street' || profile.brandFit === 'global' ? -1 : 0);
+    const stretchDelta = profile.stretch === 'none' ? 0.5 : (profile.stretch === 'high' ? -0.5 : 0);
+    const rawAdj = Math.round(topIdx + fitDelta + brandDelta * 0.5 + stretchDelta * 0.5);
+    const adjTopIdx = Math.min(5, Math.max(0, rawAdj));
+    const outerIdx = Math.min(5, Math.max(0, adjTopIdx));
+
+    const alphaSizes = ['XS', 'S', 'M', 'L', 'XL', '2XL'];
+    const krTop = isWomen ? ['44', '55', '66', '77', '88', '99'] : ['85', '90', '95', '100', '105', '110'];
+    const waistMap = isWomen ? ['24', '25~26', '27~28', '29~30', '31~32', '33~34'] : ['27', '28~29', '30~31', '32~33', '34~35', '36+'];
+    const beltLen = isWomen ? [85, 85, 90, 95, 100, 105] : [90, 95, 100, 105, 110, 115];
+
+    const topSize = alphaSizes[adjTopIdx];
+    const outerSize = alphaSizes[Math.min(5, outerIdx)];
+    const bottomSize = alphaSizes[bottomIdx];
+    const waistOptNum = Number(profile.waistOpt);
+    const waist = (waistOptNum >= 22 && waistOptNum <= 44) ? String(waistOptNum) : waistMap[bottomIdx];
+    const belt = beltLen[bottomIdx];
+    const shoeMm = Math.max(210, Math.min(310, Number(profile.shoe) || (isWomen ? 240 : 265)));
+
+    // Recommended garment flat measurements (cm)
+    const autoTopShoulder = (isWomen ? [39, 42, 45, 48, 51, 53] : [45, 47, 50, 53, 56, 59])[adjTopIdx];
+    const shoulderOptNum = Number(profile.shoulderOpt);
+    const topShoulder = (shoulderOptNum >= 32 && shoulderOptNum <= 60) ? Math.round((shoulderOptNum + 2) * 10) / 10 : autoTopShoulder;
+    const topChest = (isWomen ? [47, 50, 54, 58, 62, 66] : [52, 55, 58, 62, 66, 70])[adjTopIdx];
+    const topLength = Math.round((isWomen ? 56 : 64) + (h - (isWomen ? 160 : 170)) * 0.42 + (profile.fit === 'over' ? 3 : 0));
+    const outerShoulder = Math.round((topShoulder + 2) * 10) / 10;
+    const outerChest = topChest + 4;
+    const outerLength = topLength + (profile.fit === 'over' ? 5 : 3);
+    const autoBotWaistCm = (isWomen ? [32, 34, 36, 39, 42, 45] : [36, 38, 40, 43, 46, 49])[bottomIdx];
+    const botWaistCm = (waistOptNum >= 22 && waistOptNum <= 44) ? Math.round(waistOptNum * 2.54 / 2) : autoBotWaistCm;
+    const botRiseCm = (isWomen ? [28, 29, 30, 31, 32, 33] : [30, 31, 32, 33, 35, 36])[bottomIdx];
+    const botLenCm = Math.round((isWomen ? 98 : 102) + (h - (isWomen ? 162 : 174)) * 0.55);
+
+    const shoeTip = `스니커즈 ${shoeMm}mm 기준 · 더비/로퍼는 발볼 좁으면 정사이즈, 여유 있으면 -5mm(${shoeMm - 5}mm) 체크하세요.`;
+
+    const lengthHint = isWomen
+      ? (h < 160 ? '총장 95~98cm(크롭·세미롱 추천)' : h < 168 ? '총장 100~104cm(표준)' : '총장 105~109cm(롱 기장 추천)')
+      : (h < 170 ? '총장 97~100cm(기장 수선 체크)' : h < 178 ? '총장 102~105cm(표준 기장)' : '총장 106~110cm(롱 버전 추천)');
+
+    const bmiLabel = bmi < 18.5 ? '저체중 · 슬림 체형' : bmi < 23 ? '표준 체형' : bmi < 25 ? '약간 탄탄한 체형' : '볼륨 있는 체형';
+
+    const fitExplainMap = {
+      slim: '어깨선과 가슴 품이 몸에 깔끔하게 붙어 단정해 보이는 핏이에요. 두꺼운 이너를 겹쳐 입을 때는 아우터만 한 치수 올려 주세요.',
+      regular: '가장 실패 확률이 낮은 정사이즈예요. 어깨선이 딱 맞고 활동할 때 당김이 없으며, 셔츠·니트 단품과 코트 레이어드 모두 자연스러워요.',
+      semi: '어깨가 살짝 드롭되고 가슴 품이 여유롭게 떨어져 요즘 트렌드에 맞는 핏이에요. 상의는 넣입·빼입 모두 밸런스가 좋아요.',
+      over: '품과 소매에 충분한 여유가 남는 넉넉한 실루엣이에요. 하의를 너무 좁게 입기보다 스트레이트·와이드와 매치하면 비율이 살아나요.'
+    };
+
+    return {
+      h, w, shoeMm, shoeTip, bmi: bmi.toFixed(1), bmiLabel,
+      topSize, topKr: krTop[adjTopIdx],
+      outerSize, outerKr: krTop[outerIdx],
+      bottomSize, waist, belt,
+      topShoulder, topChest, topLength,
+      outerShoulder, outerChest, outerLength,
+      botWaistCm, botRiseCm, botLenCm,
+      lengthHint,
+      fitExplain: fitExplainMap[profile.fit]
+    };
+  }
+
+  function renderSizes() {
+    const r = computeSizes();
+    $('bmiCaption').textContent = `${r.h}cm · ${r.w}kg · BMI ${r.bmi} (${r.bmiLabel})`;
+    $('quickSizeSummary').textContent = `${r.h}cm · ${r.w}kg · ${{ slim: '슬림', regular: '레귤러', semi: '세미오버', over: '오버핏' }[profile.fit]} 기준`;
+    $('quickSizeHeadline').textContent = `상의 ${r.topSize}(${r.topKr}) · 아우터 ${r.outerSize}(${r.outerKr}) · 하의 ${r.waist}인치(${r.bottomSize})`;
+    $('quickFitLine').textContent = r.fitExplain;
+
+    $('sizeHero').innerHTML = `
+      <div class="size-tile">
+        <div class="k">상의 추천</div>
+        <div class="v">${r.topSize}</div>
+        <div class="sub">한국 ${r.topKr} 기준</div>
+      </div>
+      <div class="size-tile">
+        <div class="k">아우터 추천</div>
+        <div class="v">${r.outerSize}</div>
+        <div class="sub">레이어드 여유 포함</div>
+      </div>
+      <div class="size-tile">
+        <div class="k">하의 추천</div>
+        <div class="v">${r.waist}"</div>
+        <div class="sub">${r.bottomSize} · ${r.lengthHint.split('(')[0]}</div>
+      </div>
+      <div class="size-tile">
+        <div class="k">벨트 · 신발</div>
+        <div class="v">${r.belt}<span style="font-size:14px;color:var(--quiet);">cm</span></div>
+        <div class="sub">신발 ${r.shoeMm}mm 기준</div>
+      </div>
+    `;
+
+    $('measureTable').innerHTML = `
+      <thead>
+        <tr>
+          <th>품목</th>
+          <th>어깨/허리</th>
+          <th>가슴/밑위</th>
+          <th>총장</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>상의 (${r.topSize})</td>
+          <td>${r.topShoulder}cm</td>
+          <td>${r.topChest}cm</td>
+          <td>${r.topLength}cm</td>
+        </tr>
+        <tr>
+          <td>아우터 (${r.outerSize})</td>
+          <td>${r.outerShoulder}cm</td>
+          <td>${r.outerChest}cm</td>
+          <td>${r.outerLength}cm</td>
+        </tr>
+        <tr>
+          <td>하의 (${r.waist}")</td>
+          <td>${r.botWaistCm}cm</td>
+          <td>${r.botRiseCm}cm</td>
+          <td>${r.botLenCm}cm</td>
+        </tr>
+      </tbody>
+    `;
+
+    $('fitLines').innerHTML = `
+      <div class="fit-item">
+        <strong>전체 실루엣 & 핏 설명</strong>
+        <p>${r.fitExplain}</p>
+      </div>
+      <div class="fit-item">
+        <strong>신발 사이즈 팁 (${r.shoeMm}mm)</strong>
+        <p>${r.shoeTip}</p>
+      </div>
+      <div class="fit-item">
+        <strong>하의 기장 · 밑단 가이드</strong>
+        <p>${r.lengthHint}. 신발 굽(더비 3cm / 스니커즈 2~3cm) 기준으로 바짓단이 발등에 한 번 살짝 꺾이는 정도가 가장 다리가 길어 보여요.</p>
+      </div>
+    `;
+  }
+
+  function renderSavedLooks() {
+    const wrap = $('savedLooksWrap');
+    wrap.innerHTML = '';
+    if (!savedLooks.length) {
+      wrap.innerHTML = `<p style="font-size:13px;color:var(--quiet);margin:0;">아직 저장한 코디가 없어요.</p>`;
+      return;
+    }
+    savedLooks.forEach((look, idx) => {
+      const row = document.createElement('div');
+      row.className = 'saved-row';
+      const meta = document.createElement('div');
+      meta.className = 'saved-meta';
+      const strong = document.createElement('strong');
+      strong.textContent = String(look.name || '');
+      const span = document.createElement('span');
+      span.textContent = `${look.summary || ''} · ${look.createdAt || ''}`;
+      meta.appendChild(strong);
+      meta.appendChild(span);
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+      const viewBtn = document.createElement('button');
+      viewBtn.className = 'mini-btn';
+      viewBtn.textContent = '보기';
+      const delBtn = document.createElement('button');
+      delBtn.className = 'mini-btn danger';
+      delBtn.textContent = '삭제';
+      actions.appendChild(viewBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(meta);
+      row.appendChild(actions);
+      const btns = row.querySelectorAll('.mini-btn');
+      btns[0].addEventListener('click', () => {
+        currentSource = look.source || 'winter';
+        currentAngle = 0;
+        syncAngleButtons();
+        syncSourceButtons();
+        renderStage();
+        document.querySelector('[data-tab="stage"]').click();
+      });
+      btns[1].addEventListener('click', () => {
+        savedLooks.splice(idx, 1);
+        LS.set('fitroom_share_saved_looks', savedLooks);
+        renderSavedLooks();
+      });
+      wrap.appendChild(row);
+    });
+  }
+
+  // Profile input listeners
+  $('heightInput').value = profile.height;
+  $('weightInput').value = profile.weight;
+  $('shoeInput').value = profile.shoe;
+  $('genderSelect').value = profile.gender;
+  $('buildSelect').value = profile.build;
+  $('brandFitSelect').value = profile.brandFit;
+  $('stretchSelect').value = profile.stretch;
+  $('shoulderOptInput').value = profile.shoulderOpt;
+  $('waistOptInput').value = profile.waistOpt;
+  $('safetyConsentCheck').checked = safetyConsented;
+
+  $('safetyConsentCheck').addEventListener('change', e => {
+    safetyConsented = !!e.target.checked;
+    LS.set('fitroom_safety_consent', safetyConsented);
+    updateStatusAndPrivacy();
+  });
+
+  function syncFitButtons() {
+    document.querySelectorAll('[data-fit]').forEach(b => {
+      b.classList.toggle('active', b.dataset.fit === profile.fit);
+    });
+  }
+  syncFitButtons();
+
+  $('heightInput').addEventListener('input', e => {
+    profile.height = Number(e.target.value) || 175;
+    LS.set('fitroom_height', profile.height);
+    renderSizes();
+    renderItemComparison();
+  });
+  $('weightInput').addEventListener('input', e => {
+    profile.weight = Number(e.target.value) || 68;
+    LS.set('fitroom_weight', profile.weight);
+    renderSizes();
+    renderItemComparison();
+  });
+  $('shoeInput').addEventListener('input', e => {
+    profile.shoe = Number(e.target.value) || 265;
+    LS.set('fitroom_shoe_mm', profile.shoe);
+    renderSizes();
+  });
+  $('genderSelect').addEventListener('change', e => {
+    profile.gender = e.target.value;
+    LS.set('fitroom_gender', profile.gender);
+    renderSizes();
+    renderItemComparison();
+  });
+  $('buildSelect').addEventListener('change', e => {
+    profile.build = e.target.value;
+    LS.set('fitroom_build', profile.build);
+    renderSizes();
+    renderItemComparison();
+  });
+  $('brandFitSelect').addEventListener('change', e => {
+    profile.brandFit = e.target.value;
+    LS.set('fitroom_brand_fit', profile.brandFit);
+    renderSizes();
+    renderItemComparison();
+  });
+  $('stretchSelect').addEventListener('change', e => {
+    profile.stretch = e.target.value;
+    LS.set('fitroom_stretch', profile.stretch);
+    renderSizes();
+    renderItemComparison();
+  });
+  $('shoulderOptInput').addEventListener('input', e => {
+    profile.shoulderOpt = e.target.value.trim();
+    if (profile.shoulderOpt) LS.set('fitroom_shoulder_opt', profile.shoulderOpt);
+    else LS.del('fitroom_shoulder_opt');
+    renderSizes();
+    renderItemComparison();
+  });
+  $('waistOptInput').addEventListener('input', e => {
+    profile.waistOpt = e.target.value.trim();
+    if (profile.waistOpt) LS.set('fitroom_waist_opt', profile.waistOpt);
+    else LS.del('fitroom_waist_opt');
+    renderSizes();
+    renderItemComparison();
+  });
+  document.querySelectorAll('[data-fit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      profile.fit = btn.dataset.fit;
+      LS.set('fitroom_fit', profile.fit);
+      syncFitButtons();
+      renderSizes();
+      renderItemComparison();
+    });
+  });
+
+  // Garment real measurement comparison checker
+  function syncItemCompareLabels() {
+    const t = $('itemTypeSelect').value;
+    if (t === 'bottom') {
+      $('itemALabel').textContent = '상품 허리 (cm)';
+      $('itemBLabel').textContent = '상품 밑위 (cm)';
+      $('itemCLabel').textContent = '상품 총장 (cm)';
+      $('itemAInput').placeholder = '예: 40';
+      $('itemBInput').placeholder = '예: 32';
+      $('itemCInput').placeholder = '예: 104';
+    } else {
+      $('itemALabel').textContent = '상품 어깨 (cm)';
+      $('itemBLabel').textContent = '상품 가슴 (cm)';
+      $('itemCLabel').textContent = '상품 총장 (cm)';
+      $('itemAInput').placeholder = '예: 52';
+      $('itemBInput').placeholder = '예: 61';
+      $('itemCInput').placeholder = '예: 71';
+    }
+  }
+  function judgeDiff(diff) {
+    if (diff < -2.5) return { cls: 'tight', text: `작음 (${diff.toFixed(1)}cm)` };
+    if (diff > 3.5) return { cls: 'loose', text: `여유/오버 (+${diff.toFixed(1)}cm)` };
+    return { cls: 'good', text: `딱 맞음 (${diff >= 0 ? '+' : ''}${diff.toFixed(1)}cm)` };
+  }
+  function renderItemComparison() {
+    const box = $('compareResultBox');
+    if (!box) return;
+    const t = $('itemTypeSelect').value;
+    const r = computeSizes();
+    const refs = t === 'bottom'
+      ? [['허리', r.botWaistCm, $('itemAInput').value], ['밑위', r.botRiseCm, $('itemBInput').value], ['총장', r.botLenCm, $('itemCInput').value]]
+      : t === 'outer'
+      ? [['어깨', r.outerShoulder, $('itemAInput').value], ['가슴', r.outerChest, $('itemBInput').value], ['총장', r.outerLength, $('itemCInput').value]]
+      : [['어깨', r.topShoulder, $('itemAInput').value], ['가슴', r.topChest, $('itemBInput').value], ['총장', r.topLength, $('itemCInput').value]];
+
+    const entered = refs.filter(x => x[2] !== '' && !Number.isNaN(Number(x[2])));
+    box.innerHTML = '';
+    const title = document.createElement('strong');
+    title.textContent = entered.length ? '실측 비교 판정 결과' : '상품 실측을 입력하면 바로 판정해 드려요';
+    box.appendChild(title);
+    if (!entered.length) {
+      const p = document.createElement('p');
+      p.textContent = `현재 권장 기준: ${refs.map(x => `${x[0]} ${x[1]}cm`).join(' · ')}`;
+      box.appendChild(p);
+      return;
+    }
+    entered.forEach(([name, target, valStr]) => {
+      const diff = Number(valStr) - target;
+      const v = judgeDiff(diff);
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12.5px;';
+      const left = document.createElement('span');
+      left.textContent = `${name} ${valStr}cm (권장 ${target}cm)`;
+      const chip = document.createElement('span');
+      chip.className = 'verdict-chip ' + v.cls;
+      chip.textContent = v.text;
+      row.appendChild(left);
+      row.appendChild(chip);
+      box.appendChild(row);
+    });
+  }
+  $('itemTypeSelect').addEventListener('change', () => {
+    syncItemCompareLabels();
+    renderItemComparison();
+  });
+  ['itemAInput', 'itemBInput', 'itemCInput'].forEach(id => {
+    $(id).addEventListener('input', renderItemComparison);
+  });
+
+  // Before/After Compare Slider
+  // Before/After Compare Slider (synced with active look, uploaded photo & angle)
+  function syncCompareSlider(activeAfterSrc, lbItem) {
+    const beforeEl = $('compareBeforeImg');
+    const afterEl = $('compareAfterImg');
+    if (!beforeEl || !afterEl) return;
+
+    const myPhoto = personPhotos[String(currentAngle)] || personPhotos['0'] || null;
+    const useMyPhoto = Boolean(myPhoto && (currentSource === 'latest' || currentSource === 'mine' || currentSource === 'lookbook'));
+    const beforeSrc = useMyPhoto
+      ? myPhoto
+      : (SAMPLE_IMAGES.base[currentAngle] || SAMPLE_IMAGES.base[0]);
+
+    let afterSrc = activeAfterSrc || getStageImage(currentSource, currentAngle);
+    if (currentSource === 'base') {
+      afterSrc = !latestCleared
+        ? (SAMPLE_IMAGES.latest[currentAngle] || SAMPLE_IMAGES.latest[0])
+        : (SAMPLE_IMAGES.winter[currentAngle] || SAMPLE_IMAGES.winter[0]);
+    }
+
+    if (beforeEl.getAttribute('src') !== beforeSrc) beforeEl.src = beforeSrc;
+    if (afterEl.getAttribute('src') !== afterSrc) afterEl.src = afterSrc;
+
+    const leftBadge = $('compareLeftBadge');
+    const rightBadge = $('compareRightBadge');
+    if (leftBadge) leftBadge.textContent = useMyPhoto ? '내 원본' : '착용 전';
+    if (rightBadge) {
+      rightBadge.textContent = lbItem
+        ? '룩북 착샷'
+        : currentSource === 'latest'
+        ? '최신 착샷'
+        : currentSource === 'mine'
+        ? '내 코디'
+        : '착용 후';
+    }
+  }
+
+  const compareRange = $('compareRange');
+  const compareWrap = $('compareWrap');
+  if (compareRange) {
+    const updateCompare = val => {
+      const clamped = Math.max(5, Math.min(95, Number(val) || 50));
+      compareRange.value = String(clamped);
+      const clip = `inset(0 0 0 ${clamped}%)`;
+      const afterClip = $('compareAfterClip');
+      if (afterClip) {
+        afterClip.style.webkitClipPath = clip;
+        afterClip.style.clipPath = clip;
+      }
+      if ($('compareDivider')) $('compareDivider').style.left = `${clamped}%`;
+      if ($('compareHandle')) $('compareHandle').style.left = `${clamped}%`;
+    };
+    compareRange.addEventListener('input', e => updateCompare(e.target.value));
+    if (compareWrap) {
+      let draggingCompare = false;
+      const moveFromEvent = ev => {
+        const rect = compareWrap.getBoundingClientRect();
+        if (!rect.width) return;
+        const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+        updateCompare(pct);
+      };
+      compareWrap.addEventListener('pointerdown', ev => {
+        draggingCompare = true;
+        try { compareWrap.setPointerCapture(ev.pointerId); } catch {}
+        moveFromEvent(ev);
+      });
+      compareWrap.addEventListener('pointermove', ev => {
+        if (!draggingCompare) return;
+        moveFromEvent(ev);
+      });
+      const stopCompare = () => { draggingCompare = false; };
+      compareWrap.addEventListener('pointerup', stopCompare);
+      compareWrap.addEventListener('pointercancel', stopCompare);
+    }
+    updateCompare(50);
+  }
+
+  // Demo AI Fitting Pipeline Simulator
+  let simRunning = false;
+  const demoSimBtn = $('demoSimBtn');
+  if (demoSimBtn) {
+    demoSimBtn.addEventListener('click', () => {
+      if (simRunning) return;
+      simRunning = true;
+      stopAutoSpin();
+      currentSource = 'base';
+      currentAngle = 0;
+      syncAngleButtons();
+      syncSourceButtons();
+      renderStage();
+
+      const overlay = $('simOverlay');
+      const title = $('simStepTitle');
+      const sub = $('simStepSub');
+      const fill = $('simBarFill');
+      overlay.classList.add('active');
+
+      const steps = [
+        { pct: 24, t: '1/3 · 체형·포즈 키포인트 분석 중', s: '어깨선·상하체 비율을 추출해요' },
+        { pct: 62, t: '2/3 · 의류 영역 정합 중', s: '코트·니트·슬랙스 레이어를 맞춰요' },
+        { pct: 92, t: '3/3 · 조명·주름 보정 중', s: '3각도 실사 데모 결과를 준비해요' }
+      ];
+      steps.forEach((st, i) => {
+        setTimeout(() => {
+          title.textContent = st.t;
+          sub.textContent = st.s;
+          fill.style.width = st.pct + '%';
+        }, i * 480);
+      });
+      setTimeout(() => {
+        fill.style.width = '100%';
+        overlay.classList.remove('active');
+        currentSource = latestCleared ? 'winter' : 'latest';
+        currentAngle = 0;
+        syncAngleButtons();
+        syncSourceButtons();
+        renderStage();
+        renderLookbookStrip();
+        simRunning = false;
+        showToast('데모 착샷 완료! 좌우로 돌려 3각도를 확인해 보세요.');
+      }, 1580);
+    });
+  }
+
+  // Status badges & Privacy storage summary
+  function updateStatusAndPrivacy() {
+    const pCount = Object.keys(personPhotos).length;
+    const gCount = Object.keys(garments).length;
+    let approxBytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('fitroom_')) approxBytes += (localStorage.getItem(k) || '').length;
+      }
+    } catch (_) {}
+    const kb = Math.round(approxBytes / 1024);
+
+    const statusRow = $('uploadStatusRow');
+    if (statusRow) {
+      statusRow.innerHTML = '';
+      const pills = [
+        { txt: `내 사진 ${pCount}/3`, ok: pCount > 0 },
+        { txt: `옷·소품 ${gCount}/7`, ok: gCount > 0 },
+        { txt: safetyConsented ? '안전 동의 완료' : '안전 동의 필요', ok: safetyConsented },
+        { txt: `저장 용량 약 ${kb}KB`, ok: false }
+      ];
+      pills.forEach(p => {
+        const sp = document.createElement('span');
+        sp.className = 'status-pill' + (p.ok ? ' ok' : '');
+        sp.textContent = p.txt;
+        statusRow.appendChild(sp);
+      });
+    }
+
+    const priv = $('privacyStorageSummary');
+    if (priv) {
+      priv.textContent = `내 사진 ${pCount}장 · 옷/소품 ${gCount}개 · 룩북 ${lookbookItems.length}벌이 현재 브라우저 저장소에 보관 중이에요 (약 ${kb}KB). 외부 서버로 자동 전송되지 않아요.`;
+    }
+  }
+
+  $('saveLookBtn').addEventListener('click', () => {
+    const name = $('saveNameInput').value.trim() || '나만의 코디';
+    const r = computeSizes();
+    const activeCats = GARMENT_CATEGORIES.filter(c => garments[c.key] && garments[c.key].on).map(c => c.label);
+    const summary = activeCats.length
+      ? `${activeCats.join('·')} | 상의 ${r.topSize} · 하의 ${r.waist}"`
+      : `샘플 코디 | 상의 ${r.topSize} · 하의 ${r.waist}"`;
+    const now = new Date();
+    const stamp = `${now.getMonth() + 1}/${now.getDate()}`;
+    savedLooks.unshift({ id: 'l-' + Date.now(), name, source: currentSource, summary, createdAt: stamp });
+    LS.set('fitroom_share_saved_looks', savedLooks);
+    $('saveNameInput').value = '';
+    renderSavedLooks();
+    showToast(`‘${name}’ 코디를 저장했어요!`);
+  });
+
+  // Initial render (does not write to localStorage on load)
+  renderPersonSlots();
+  renderGarmentSlots();
+  renderSizes();
+  syncItemCompareLabels();
+  renderItemComparison();
+  renderSavedLooks();
+  renderLookbookStrip();
+  updateStatusAndPrivacy();
+  syncAngleButtons();
+  syncSourceButtons();
+  renderStage();
+})();
+</script>
+</body>
+</html>
