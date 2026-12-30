@@ -38,7 +38,7 @@
 ## 개인정보처리방침
 - 공개 URL: **https://fitroom-app.vercel.app/privacy.html**
 - 스토어 심사 제출 시 이 URL을 "개인정보처리방침 URL" 칸에 그대로 넣으면 됩니다.
-- 현재 문의처는 플레이스홀더 `[문의 이메일 등록 예정]` 입니다. **출시 전에 `privacy.html`의 7번 문의처 항목을 실제 문의 이메일로 바꿔 주세요.** (개인 Gmail을 공개 페이지에 노출하고 싶지 않다면 별도 지원용 주소를 만드는 것을 권장합니다.)
+- 문의처 이메일은 **kang071208@gmail.com** 으로 등록되어 있습니다 (`privacy.html` 7번 문의처 항목에 `mailto:` 링크로 연결).
 - 방침 내용은 현재 버전의 실제 동작에 맞춰 작성했습니다: 회원가입 없음, 사진·신체 정보는 기기 브라우저 `localStorage`에만 저장·처리, 외부 서버 전송 없음, `안내 · 보안` 탭 버튼으로 초기화. AI 합성 백엔드나 계정 로그인이 추가되면 방침을 먼저 개정합니다.
 
 ## Vercel 배포 설정 주의사항
@@ -77,7 +77,7 @@ npm run cap:open:ios      # Xcode에서 실행 → Product > Archive → App Sto
 - 서비스 워커(`sw.js`)는 Capacitor WebView 안에서도 대부분 동작하지만, 네이티브 앱에서는 로컬 파일을 직접 읽으므로 없어도 앱은 정상 동작합니다.
 
 ### 스토어 제출 전 사용자가 직접 해야 할 것
-1. `privacy.html` 문의처 이메일을 실제 주소로 교체
+1. ~~`privacy.html` 문의처 이메일을 실제 주소로 교체~~ — 완료 (`kang071208@gmail.com`)
 2. Apple Developer Program(연 $99) / Google Play Console(1회 $25) 계정 등록
 3. 앱 아이콘·스크린샷(휴대폰 2장 이상)·짧은 설명·개인정보처리방침 URL 등록
 4. Google Play 신규 개인 계정이면 테스터 12명 × 14일 비공개 테스트 진행
